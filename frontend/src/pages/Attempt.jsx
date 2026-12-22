@@ -92,7 +92,7 @@ export default function Attempt() {
         <section className="card">
           <h2>Result</h2>
           <Result r={a} />
-          <p className="muted">Started {fmtDate(a.started_at)} · ended {fmtDate(a.ended_at)} · <Link to="/">Back to scenarios</Link></p>
+          <p className="muted">Started {fmtDate(a.started_at)} · ended {fmtDate(a.ended_at)} · <Link to="/scenarios">Back to scenarios</Link></p>
         </section>
       )}
     </div>

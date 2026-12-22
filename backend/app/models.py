@@ -23,6 +23,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    mode_id: Mapped[int | None] = mapped_column(ForeignKey("shift_profiles.id", ondelete="SET NULL"), nullable=True)  # the only mode they may start
+
     attempts: Mapped[list["TrainingAttempt"]] = relationship(back_populates="user")
 
 
@@ -155,3 +157,86 @@ class LabContainer(Base):
     destroyed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     attempt: Mapped[TrainingAttempt] = relationship(back_populates="lab")
+
+
+# --- shifts: tickets, live chats and monitoring alerts worked in parallel (docs/shifts.md) ---
+
+class ShiftProfile(Base):
+    """A mode (newbie … expert): what a shift contains and how hard it is; administrators edit these."""
+    __tablename__ = "shift_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    config: Mapped[dict] = mapped_column(JSON, default=dict)  # services/shifts/profiles.py: FIELDS
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class Shift(Base):
+    __tablename__ = "shifts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    profile_name: Mapped[str] = mapped_column(String(80))
+    config: Mapped[dict] = mapped_column(JSON, default=dict)  # the profile as it was when the shift started
+    # active -> grading (labs still being checked) -> completed
+    status: Mapped[str] = mapped_column(String(16), index=True, default="active")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    end_reason: Mapped[str] = mapped_column(String(200), default="")
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # the desk was open
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    user: Mapped[User] = relationship()
+    items: Mapped[list["WorkItem"]] = relationship(back_populates="shift", order_by="WorkItem.arrives_at, WorkItem.id",
+                                                   cascade="all, delete-orphan")
+
+
+class WorkItem(Base):
+    """One ticket, chat or alert of a shift. `content` is a snapshot, so later content changes never alter a review."""
+    __tablename__ = "work_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shift_id: Mapped[int] = mapped_column(ForeignKey("shifts.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))  # steps | server | chat | alert | owner
+    content_key: Mapped[str] = mapped_column(String(220))
+    subject: Mapped[str] = mapped_column(String(220))
+    department: Mapped[str] = mapped_column(String(80), default="")
+    priority: Mapped[str] = mapped_column(String(8), default="medium")  # urgent | high | medium | low
+    customer_name: Mapped[str] = mapped_column(String(120), default="")
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    state: Mapped[dict] = mapped_column(JSON, default=dict)
+    # scheduled -> open | customer_reply | answered (tickets), ringing | active (chats), firing | acknowledged (alerts) -> closed
+    status: Mapped[str] = mapped_column(String(16), index=True, default="scheduled")
+    outcome: Mapped[str] = mapped_column(String(16), default="")  # resolved | ended | missed | left | expired | lab_failed
+    arrives_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reply_due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    first_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_nudge_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    nudges: Mapped[int] = mapped_column(Integer, default=0)
+    unread: Mapped[bool] = mapped_column(Boolean, default=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    scenario_id: Mapped[int | None] = mapped_column(ForeignKey("scenarios.id", ondelete="SET NULL"), nullable=True)
+    attempt_id: Mapped[int | None] = mapped_column(ForeignKey("training_attempts.id", ondelete="SET NULL"), nullable=True)
+    quality: Mapped[float | None] = mapped_column(Float, nullable=True)
+    timeliness: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    shift: Mapped[Shift] = relationship(back_populates="items")
+    attempt: Mapped[TrainingAttempt | None] = relationship()
+    messages: Mapped[list["WorkMessage"]] = relationship(back_populates="item", order_by="WorkMessage.id", cascade="all, delete-orphan")
+
+
+class WorkMessage(Base):
+    __tablename__ = "work_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("work_items.id", ondelete="CASCADE"), index=True)
+    sender: Mapped[str] = mapped_column(String(10))  # customer | staff | note | system
+    body: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    item: Mapped[WorkItem] = relationship(back_populates="messages")

@@ -5,8 +5,10 @@ import '@xterm/xterm/css/xterm.css'
 
 // Browser terminal: xterm.js <-> WebSocket <-> PTY in the lab. Reconnects by itself; the server keeps the shell and
 // replays the recent screen.
-export default function Terminal({ attemptId, enabled, node = '' }) {
+export default function Terminal({ attemptId, enabled, node = '', grabFocus = true }) {
   const box = useRef(null)
+  const focus = useRef(grabFocus) // on the desk a console may connect while the technician types somewhere else
+  focus.current = grabFocus
   const [state, setState] = useState('connecting')
   useEffect(() => {
     if (!enabled) return
@@ -22,7 +24,7 @@ export default function Terminal({ attemptId, enabled, node = '' }) {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws'
       const n = node ? `&node=${encodeURIComponent(node)}` : ''
       ws = new WebSocket(`${proto}://${location.host}/ws/attempts/${attemptId}/terminal?cols=${term.cols}&rows=${term.rows}${n}`)
-      ws.onopen = () => { retry = 0; setState('connected'); term.reset(); term.focus() }
+      ws.onopen = () => { retry = 0; setState('connected'); term.reset(); if (focus.current && !/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName)) term.focus() }
       ws.onmessage = e => term.write(e.data)
       ws.onclose = e => {
         if (stopped) return
