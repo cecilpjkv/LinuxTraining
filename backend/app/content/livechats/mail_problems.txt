@@ -1,0 +1,301 @@
+# Mail cases: SPF, DKIM, DMARC, mail that does not arrive, spam, bounces. The technician has to ask for the details.
+
+## SPF fails for the new newsletter service | Intermediate | Email/SPF
+open: Our newsletters end up in spam since this month. Normal mails are fine.
+cause: The newsletter service is missing in the SPF record of the domain.
+say: missing in the spf record | spf record does not include
+fix: Add the newsletter service's include to the SPF record and send a test mail.
+do: add the include to the spf record | update the spf record
+log: Header of a newsletter: spf=fail (sender IP is 192.0.2.77) smtp.mailfrom=news.example.com.
+config: The newsletter service is mailcampaign.example; normal mail goes through our own server
+dns: example.com TXT "v=spf1 a mx ~all". There is only this one SPF record.
+mail: Sender is news@example.com, for example to anna@gmail.com. Gmail shows it in the spam folder.
+when: We changed to the new newsletter service on the first of the month.
+trap: Do not set the SPF record to +all.
+prevent: Keep a list of all services that send for the domain and monitor DMARC reports.
+scope: Only newsletters are affected, about 4,000 per week.
+
+## Two SPF records | Beginner | Email/SPF
+open: Some companies reject our mails, they say something about SPF. I don't understand it.
+cause: The domain has two SPF records, and that makes SPF invalid.
+say: two spf records | second spf record
+fix: Merge both SPF records into one and test it.
+do: correct the spf record to one | remove the second spf record
+log: Bounce: 550 5.7.23 The message was rejected because of Sender Policy Framework violation: permerror.
+config: Mail runs at our hosting; the invoices are sent by an accounting service
+dns: example.com TXT "v=spf1 mx -all" and example.com TXT "v=spf1 include:_spf.accounting.example -all".
+mail: It happens to mails from invoice@ and office@, for example to a bank and to Outlook.com.
+when: Since the accounting service was added two weeks ago.
+trap: Do not delete all TXT records.
+prevent: Allow only one SPF record in the zone, a check after each change will prevent this.
+scope: Receivers with strict checks, others get our mails.
+
+## Too many SPF lookups | Senior | Email/SPF
+open: SPF was fine for years, and now a big customer says our SPF is broken. We only added one tool.
+cause: The SPF record needs 12 DNS lookups, but only 10 are allowed.
+say: more than 10 dns lookups | too many dns lookups
+fix: Remove unused includes from the SPF record so that it needs fewer than 10 lookups.
+do: remove unused includes | remove old includes from the spf record
+log: spf=permerror (too many DNS lookups) in the header the customer sent us.
+config: Two of the services in the record, oldcrm and surveytool, are no longer used
+dns: v=spf1 include:_spf.google.com include:oldcrm.example include:surveytool.example include:helpdesk.example include:shop.example mx a ~all.
+mail: Mails from all addresses, for example sales@ to buyer@bigcustomer.example.
+when: The helpdesk tool was added last Thursday.
+trap: Do not delete the whole TXT entry.
+prevent: Review the includes twice a year, a long-term routine.
+scope: One customer so far, their filter is strict.
+
+## DKIM key is cut off | Senior | Email/DKIM
+open: We set up DKIM as described, but every test says that the signature is not valid.
+cause: The DKIM key in DNS is cut off after 255 characters.
+say: key is cut off | dkim key is incomplete
+fix: Enter the complete DKIM key in several quoted parts and test again.
+do: correct the dkim key | update the dkim record with the complete key
+log: dkim=fail (invalid public key) header.d=example.com header.s=mail2026.
+config: The selector is mail2026; the key has 2048 bits
+dns: mail2026._domainkey.example.com TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkq..." The value ends after 255 characters.
+mail: I sent the test from it@example.com to a testing address.
+when: We entered the record yesterday in our provider's web form.
+trap: Do not turn off DKIM signing.
+prevent: Test each new selector before it is used, that prevents bad signatures.
+scope: All mails of the domain.
+
+## DKIM broken after a server move | Intermediate | Email/DKIM
+open: Since we moved to the new mail server Gmail shows a warning at our mails.
+cause: The new server signs with a new DKIM key, but DNS still has the old key.
+say: dns still has the old key | old dkim key in dns
+fix: Publish the public key of the new server in DNS.
+do: add the new dkim key to dns | update the dkim record
+log: dkim=fail (signature did not verify) header.s=default.
+config: OpenDKIM on the new server made a new key; the selector is still default
+dns: default._domainkey still contains the key from the old server; SPF contains the new IP address.
+mail: For example info@example.com to a Gmail address; Outlook receivers do not complain.
+when: The move was on Sunday.
+trap: Do not copy the private key into DNS.
+prevent: Add DKIM to the moving checklist to prevent this.
+scope: All mails that leave the new server.
+
+## DMARC rejects the contact form | Senior | Email/DMARC
+open: Messages from our website's contact form no longer arrive. Normal mails work.
+cause: The form sends with the visitor's address as sender, and DMARC of that domain rejects it.
+say: visitor's address as sender | form uses the visitor address as sender
+fix: Send the form from an own address and put the visitor into Reply-To.
+do: change the sender of the form | set the form sender to an own address
+log: 550 5.7.26 Unauthenticated email from yahoo.com is not accepted due to domain's DMARC policy.
+config: The form is a WordPress plugin; the setting From is [your-email]
+dns: Our own SPF, DKIM and DMARC records pass all tests.
+mail: Sender was a visitor with a Yahoo address, the receiver is office@example.com at Google Workspace.
+when: We noticed it on Monday, the plugin was not changed.
+trap: Do not disable DMARC for our domain.
+prevent: Use an authenticated SMTP account for the form, a permanent solution.
+scope: Only the contact form, mostly visitors with Yahoo and Gmail addresses.
+
+## DMARC policy set too early | Intermediate | Email/DMARC
+open: Our invoices don't reach our customers any more since IT "made mail more secure".
+cause: DMARC was set to reject, but the invoice system does not sign with DKIM and is not in SPF.
+say: dmarc was set to reject | dmarc policy reject
+fix: Set DMARC to none for now, authorize the invoice system, then make it strict again.
+do: set the dmarc policy to none | change the dmarc policy to none
+log: 550 5.7.1 rejected by DMARC policy of example.com (p=reject).
+config: Invoices are sent by billing.example, normal mail by Microsoft 365
+dns: _dmarc.example.com "v=DMARC1; p=reject"; SPF contains only Microsoft 365.
+mail: Sender is invoice@example.com, the system is billing.example.
+when: The DMARC record was changed on Friday.
+trap: Do not delete SPF.
+prevent: Read the DMARC reports for some weeks before the policy gets strict, monitor them.
+scope: All invoices since Friday, about 300.
+
+## No mail after a DNS change | Beginner | Email/MX
+open: We don't get any mails since yesterday! Sending works.
+cause: The MX record was lost when the domain moved to another DNS provider.
+say: mx record was lost | mx record is missing
+fix: Add the MX record again and test the delivery.
+do: add the mx record | create the mx record
+log: Other people get: 550 5.1.2 Host or domain name not found, no MX record.
+config: Mail is hosted at mail.example.com; the mailboxes are fine
+dns: The A record for the website is right. dig MX example.com gives no answer.
+mail: Nobody can write to any address, for example office@example.com. Internal mails arrive.
+when: Our agency moved the DNS to another provider yesterday.
+trap: Do not create the mailboxes again.
+prevent: Compare all records before a DNS move to prevent this.
+scope: All 20 mailboxes, only mail from outside.
+
+## Mail server treats a domain as local | Senior | Email/Routing
+open: We moved our mail to Microsoft 365, but our website's order mails still don't arrive there.
+cause: The web server still thinks it is the mail server for the domain and keeps the mails.
+say: domain is still local on the web server | web server delivers locally
+fix: Set the mail routing of the domain to remote on the web server.
+do: set the mail routing to remote | change the domain to remote
+log: exim_mainlog: => office <office@example.com> T=dovecot_virtual_delivery (local).
+config: The web server is a cPanel server; Email Routing is set to Local Mail Exchanger
+dns: MX points to example-com.mail.protection.outlook.com, that is right.
+mail: Only mails from the shop to office@example.com; mails from customers arrive.
+when: The move to Microsoft 365 was last week.
+trap: Do not change the MX record back.
+prevent: Check the routing setting after each mail move to prevent this.
+scope: Only mails that are sent from the web server.
+
+## Mails arrive hours later | Intermediate | Email/Greylisting
+open: Mails from new customers arrive two or three hours late. That looks unprofessional.
+cause: Greylisting on our server refuses unknown senders at first, and some senders try again very late.
+say: greylisting | greylisting delays unknown senders
+fix: Limit greylisting to suspicious senders, or turn it off and use the spam filter.
+do: disable greylisting for known providers | add the big providers to the greylisting exceptions
+log: 451 4.7.1 Greylisting in action, please come back later; accepted 2 h 10 min later.
+config: Greylisting is on for all domains; the spam filter runs as well
+dns: MX, SPF and DKIM are right.
+mail: For example a mail from a new customer at bigbank.example, sent 09:02, arrived 11:14.
+when: It has been like this since the new spam protection in November.
+trap: Do not accept all mails unfiltered.
+prevent: Monitor the delay and keep an exception list of large mail providers.
+scope: Only first mails of new senders.
+
+## Blacklisted server address | Senior | Email/Blacklist
+open: All our mails come back today. The error has something with "blocked" in it.
+cause: The server is on the Spamhaus list because a stolen mailbox password was used for spam.
+say: stolen mailbox password | mailbox was hacked and sent spam
+fix: Change the password, clear the queue of spam and then ask for the delisting.
+do: change the mailbox password | reset the mailbox password
+log: 554 5.7.1 Service unavailable; Client host [198.51.100.60] blocked using zen.spamhaus.org.
+config: The queue contains 11,000 mails from training@example.com; all others look normal
+dns: SPF, DKIM and reverse DNS are right.
+mail: Every receiver, for example at T-Online and Outlook; the sender does not matter.
+when: The first bounce came at 08:20, the spam began at 03:00.
+trap: Do not change the IP address of the server.
+prevent: Use strong passwords, rotate credentials and set a limit for outgoing mails.
+scope: The whole company, 60 people.
+
+## Missing reverse DNS | Intermediate | Email/DNS
+open: We have a new mail server and Gmail refuses every mail from it.
+cause: The new server has no reverse DNS entry.
+say: no reverse dns | ptr record is missing
+fix: Set the reverse DNS of the address to the name of the mail server.
+do: set the reverse dns | add the ptr record
+log: 550 5.7.25 The IP address sending this message does not have a PTR record setup.
+config: The server is mail2.example.com, 203.0.113.80; Postfix says hello with this name
+dns: mail2.example.com has the right A record. host 203.0.113.80 says not found.
+mail: From any of our addresses to any Gmail address; other providers accept the mails.
+when: The new server is in use since today.
+trap: Do not send thousands of test mails.
+prevent: Add reverse DNS to the setup list for mail servers to prevent this.
+scope: All mails to Gmail.
+
+## SMTP login fails after a password change | Beginner | Email/SMTP
+open: I can receive mails but not send any. Nobody helps me!
+cause: The mail program still has the old password in the settings for outgoing mail.
+say: old password in the outgoing settings | old password for outgoing mail
+fix: Enter the new password in the settings for outgoing mail.
+do: set the new password for outgoing mail | change the password in the outgoing settings
+log: Outlook says: 535 5.7.8 Error: authentication failed.
+config: Incoming is IMAP on port 993, outgoing is SMTP on port 587 with login
+dns: The records are right, my colleagues can send.
+mail: My address is eva@example.com, I use Outlook 2021; webmail can send.
+when: I changed my password yesterday evening.
+trap: Do not turn off the encryption.
+prevent: After a password change update both settings, incoming and outgoing, to prevent this.
+scope: Only me, colleagues can send.
+
+## Port 25 blocked by the internet provider | Beginner | Email/SMTP
+open: Since I work from home I can't send mails from my laptop.
+cause: The mail program uses port 25, and the internet provider at home blocks it.
+say: provider blocks port 25 | port 25 is blocked
+fix: Use port 587 with STARTTLS for outgoing mail.
+do: change the port to 587 | set the outgoing port to 587
+log: Thunderbird: Sending of the message failed. Could not connect to mail.example.com, timeout.
+config: The outgoing server is mail.example.com, port 25, no encryption
+dns: The name is resolved correctly.
+mail: From tom@example.com to everybody; receiving works at home too.
+when: It started when I worked at home for the first time, on Monday.
+trap: Do not turn off the antivirus.
+prevent: Use port 587 on all devices, a permanent solution.
+scope: Only me at home; in the office it works.
+
+## Mailbox is full | Beginner | Email/Quota
+open: A customer says that his mail to us came back. Why?
+cause: The mailbox has reached its quota and refuses new mails.
+say: mailbox is full | mailbox reached its quota
+fix: Free space in the mailbox or raise its quota, then ask the customer to send it again.
+do: set a higher quota for the mailbox | free space in the mailbox
+log: 552 5.2.2 The email account that you tried to reach is over quota.
+config: The quota is 5 GB; the server has 300 GB free
+dns: MX and SPF are right.
+mail: The customer wrote to orders@example.com; mails to info@ arrive.
+when: His mail came back this morning.
+trap: Do not delete old orders without asking.
+prevent: Send a warning at 85% and archive old mails, and monitor the quotas.
+scope: Only orders@example.com.
+
+## Large attachment refused | Beginner | Email/Limit
+open: I need to send plans to a customer and the mail always comes back.
+cause: The attachment is bigger than the size limit of the receiver.
+say: attachment is bigger than | attachment is too big
+fix: Send the plans as a download link instead of an attachment.
+do: use a download link | use a link for the plans
+log: 552 5.3.4 Message size exceeds fixed maximum message size (25 MB).
+config: Our server allows 50 MB; the receiver allows 25 MB
+dns: All records are right.
+mail: From plan@example.com to office@builder.example, with a ZIP file of 38 MB.
+when: I tried it twice today.
+trap: Do not split the plans into 20 mails.
+prevent: Use a file share for big files, a long-term solution.
+scope: Only this mail; small mails to the same person arrive.
+
+## Everyone gets spam from our own address | Intermediate | Email/Spoofing
+open: Our customers get spam that comes from us! We didn't send anything!
+cause: Somebody forges our address, and without DMARC other servers accept these mails.
+say: forges our address | address is spoofed
+fix: Publish a DMARC record and make it stricter step by step.
+do: add a dmarc record | publish a dmarc record
+log: Header: Received from 185.220.0.9 (unknown); spf=softfail; dkim=none.
+config: Our own server log shows none of these mails; no mailbox was hacked
+dns: SPF ends with ~all, DKIM exists, there is no _dmarc record.
+mail: The spam says it comes from ceo@example.com. A customer forwarded it with all headers.
+when: The first complaint came three days ago.
+trap: Do not delete the mailbox of the CEO.
+prevent: Go from p=none to quarantine and reject, and monitor the reports.
+scope: At least nine customers wrote to us.
+
+## Spam filter catches orders | Beginner | Email/Spam
+open: We find real orders in our spam folder. We already lost two orders!
+cause: The spam filter is set to a very low score, so it catches normal mails.
+say: score is too low | spam score is set too low
+fix: Set the score back to 5 and add the shop to the allowed senders.
+do: set the spam score to 5 | change the spam score
+log: X-Spam-Status: Yes, score=2.3 required=2.0 tests=HTML_MESSAGE,MIME_HTML_ONLY.
+config: SpamAssassin, required score 2.0; there are no allowed senders
+dns: The records of the sender are right.
+mail: Sender is orders@shop.example.com, the receiver is sales@example.com.
+when: Somebody changed the filter two weeks ago because of too much spam.
+trap: Do not turn off the spam filter.
+prevent: Change the score in small steps and monitor the spam folder.
+scope: Only sales@example.com.
+
+## Forwarding to Gmail breaks | Senior | Email/Forwarding
+open: I forward my company mail to Gmail, and some mails never arrive there.
+cause: Forwarding breaks SPF, because our server is not allowed to send for the original sender.
+say: forwarding breaks spf | spf breaks when a mail is forwarded
+fix: Turn on SRS on our server, or let Gmail fetch the mails.
+do: enable srs | turn on srs
+log: 550 5.7.26 This mail has been blocked because the sender is unauthenticated. SPF did not pass with ip 198.51.100.60.
+config: The forwarding goes from lisa@example.com to a Gmail address; SRS is off
+dns: Our own SPF and DKIM are right.
+mail: Mails from banks and authorities are missing; mails from colleagues arrive.
+when: I noticed it last week, the forwarding is two years old.
+trap: Do not change the SPF of other companies.
+prevent: Avoid forwarding and use the mailbox directly, a long-term solution.
+scope: Only forwarded mails from senders with strict rules.
+
+## Certificate warning in Outlook | Intermediate | Email/TLS
+open: Outlook warns about a certificate each time I open it. Is somebody spying on us?
+cause: Outlook connects to mail.example.com, but the certificate is only for srv7.hoster.example.
+say: certificate is only for | certificate does not contain the name
+fix: Issue a certificate for mail.example.com and use it in Dovecot and Postfix.
+do: add mail.example.com to the certificate | reissue the certificate for mail.example.com
+log: The target principal name is incorrect. Issued to: srv7.hoster.example.
+config: IMAP and SMTP use mail.example.com; the certificate is valid until May
+dns: mail.example.com points to the right server.
+mail: I use Outlook, my address is nina@example.com; webmail shows no warning.
+when: Since the certificate was renewed on Tuesday.
+trap: Do not just click the warning away.
+prevent: Include all mail names in the automatic renewal, a permanent fix.
+scope: Everybody with Outlook or a phone.

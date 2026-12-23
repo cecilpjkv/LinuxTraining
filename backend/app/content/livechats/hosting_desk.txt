@@ -1,0 +1,114 @@
+# Questions a hosting desk gets every day: domains, accounts, certificates, FTP, limits.
+
+## New domain is not active | Beginner | Domain
+open: I bought a domain yesterday and it still does not work.
+cause: The contact data of the domain was not confirmed, so the domain is on hold.
+say: contact data was not confirmed | domain is on hold
+fix: Confirm the contact data with the link in the mail from the registrar.
+do: confirm the contact data | verify the contact address
+log: whois: Domain Status: clientHold.
+config: The nameservers are right; the invoice is paid
+page: The browser says "This site can't be reached" for sonnenhof.example.
+when: I ordered it yesterday at noon. There was a mail with a link, I did not click it.
+trap: Do not register the domain again.
+prevent: Keep the contact address up to date, a long-term habit that prevents this.
+scope: Website and mail, everything with this domain.
+
+## Transfer code does not work | Beginner | Domain
+open: Your transfer code is wrong! I want to move my domain to my other provider.
+cause: The domain was registered 20 days ago and cannot be moved in the first 60 days.
+say: first 60 days | registered 20 days ago
+fix: Change the nameservers now and transfer the domain after 60 days.
+do: change the nameservers | update the nameservers for now
+log: Registry: 2304 Object status prohibits operation, transfer not allowed within 60 days.
+config: The lock is off; the code is valid
+page: The domain is alpenblick.example.
+when: I registered it on the second of this month.
+trap: Do not delete the domain.
+prevent: Plan transfers after the 60 days, that prevents this error.
+scope: Only the transfer, the website works.
+
+## FTP connects but shows no files | Beginner | Hosting/FTP
+open: My FTP program connects, but I don't see any files.
+cause: The office firewall blocks the active mode of FTP.
+say: active mode | firewall blocks the data connection
+fix: Set the FTP program to passive mode, or use SFTP.
+do: set the program to passive mode | change to sftp
+log: 425 Unable to build data connection: Connection timed out. Failed to retrieve directory listing.
+config: FileZilla with host ftp.druckerei.example and port 21; the transfer mode is active
+page: The domain is druckerei.example.
+when: Since our office has a new firewall, since Monday.
+trap: Do not turn off your firewall.
+prevent: Use SFTP on all computers, a permanent solution.
+scope: Everybody in the office; at home it works.
+
+## Website reaches the account limit | Intermediate | Hosting/Limits
+open: Our website shows error 508 again and again. What is this?
+cause: A bot calls the search page all the time and uses all processes of the account.
+say: bot calls the search | bot uses all processes
+fix: Block the bot and limit the search page.
+do: block the bot | set a limit for the search page
+log: access log: 14,000 requests to /?s= from one bot in an hour; entry processes 30 of 30.
+config: The account has 30 processes; the page cache does not cover the search
+page: www.angelshop.example shows "508 Resource Limit Is Reached".
+when: Since this morning at six.
+trap: Do not remove all limits.
+prevent: Use rate limits and monitor the bots.
+scope: All pages when it happens.
+
+## Database connection fails after moving | Beginner | Hosting/Database
+open: I moved my website to you and now it says something about the database.
+cause: The user name in wp-config.php has no account prefix.
+say: no account prefix | prefix is missing
+fix: Correct the database name and the user name in wp-config.php with the prefix.
+do: correct the user name in wp-config | add the prefix to the user name
+log: Access denied for user 'wpuser'@'localhost' (using password: YES).
+config: The database user in cPanel is called garten_wpuser; wp-config.php has wpuser
+page: www.garten-ideen.example: "Error establishing a database connection".
+when: I moved it an hour ago with a plugin.
+trap: Do not create a new empty website.
+prevent: Note the names during a move, that prevents this.
+scope: The whole website.
+
+## Charged twice | Beginner | Billing
+open: You charged me twice! I want my money back.
+cause: The customer has two active orders for the same hosting plan.
+say: two active orders | two orders for the same plan
+fix: Send the double order to billing for a cancellation and refund.
+do: send the double order to billing | escalate the double order to billing
+log: Invoices 4410 and 4411, both 71.40, both paid by card on the same day.
+config: Two hosting plans are active; only one has a domain
+page: My website is reitstall.example.
+when: Yesterday, I clicked the order button twice because it was slow.
+trap: Do not promise the refund yourself.
+prevent: The order page should stop double clicks, a permanent fix for the shop team.
+scope: Only this order.
+escalate: Escalate to billing, only they can approve refunds.
+
+## Website blocked by an antivirus | Intermediate | Security
+open: A customer says that his antivirus blocks our website. What did you do to it?
+cause: The website is on a blocklist because of an old infected file in the upload folder.
+say: infected file | blocklist because of an old file
+fix: Delete the infected file, scan the website and ask the antivirus company for a new check.
+do: remove the infected file | clean the upload folder
+log: Scanner: Php.Webshell found in wp-content/uploads/2023/05/cache.php.
+config: PHP was allowed in the upload folder; the plugins are up to date
+page: www.kinderladen.example, Norton says "Dangerous website blocked".
+when: The customer told us today, the file is from May.
+trap: Do not tell the customer to turn off the antivirus.
+prevent: Forbid PHP in upload folders and monitor new files.
+scope: Everybody with this antivirus.
+
+## Cannot open our own website | Intermediate | Security/Firewall
+open: Our website is down for us, but customers can order. How is that possible?
+cause: The firewall of the server blocked the office address after many failed mail logins.
+say: blocked the office address | office address is blocked
+fix: Remove the block and correct the mail password on the old phone.
+do: remove the block | unblock the office address
+log: lfd: (imapd) Failed IMAP login from 192.0.2.61: 10 in the last 3600 secs, blocked.
+config: CSF with lfd; an old phone has a wrong mail password
+page: www.lampenwelt.example, "took too long to respond".
+when: Since 10:15 today. A colleague changed the mail password at 10.
+trap: Do not turn off the firewall.
+prevent: Update the password on all devices to prevent this.
+scope: Everybody in our office; with mobile data it works.

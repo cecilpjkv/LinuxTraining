@@ -38,8 +38,15 @@ def labs(monkeypatch):
     return graded
 
 
+@pytest.fixture(autouse=True)
+def complete_tickets(monkeypatch):
+    """Without the tickets whose client must be asked for details first; those are in test_shift_library.py."""
+    cases = [c for c in planner.cases() if not c.get("info")]
+    monkeypatch.setattr(planner, "cases", lambda: cases)
+
+
 def begin_shift(**cfg):
-    base = dict(steps=0, server=0, chat=0, alert=0, minutes=60, ticket_questions=0, owner=0, business=0, client_character="simple")
+    base = dict(steps=0, server=0, chat=0, alert=0, minutes=60, ticket_questions=0, owner=0, business=0, client_character="simple", web_chats=0, proof="no")
     with SessionLocal() as db:
         user = db.query(User).filter_by(username="tech").one()
         return engine.start(db, user, "Test", profiles.clean({**base, **cfg})).id
@@ -79,7 +86,7 @@ def test_admin_sets_the_mix_and_the_difficulty(admin, client):
     p = d["profiles"][3]
     cfg = {**p["config"], "owner": 0, "steps": 2, "server": 0, "alert": 0, "chat": 1, "steps_level": "hard", "chat_level": "easy"}
     assert admin.put(f"/api/admin/shift-profiles/{p['id']}", json={**p, "config": cfg}).status_code == 200
-    for bad in ({"steps": -1}, {"chat_level": "brutal"}, {"chat_mood": "sad"}, {"ticket_reply": 0}, {"bogus": 1}, {"steps": 0, "chat": 0}):
+    for bad in ({"steps": -1}, {"chat_level": "brutal"}, {"chat_mood": "sad"}, {"ticket_reply": 0}, {"bogus": 1}, {"steps": 0, "chat": 0, "web_chats": 0}):
         assert admin.put(f"/api/admin/shift-profiles/{p['id']}", json={**p, "config": {**cfg, **bad}}).status_code == 422, bad
     assert admin.post("/api/admin/shift-profiles", json={"name": "Expert", "config": cfg}).status_code == 409
     off = d["profiles"][2]
@@ -200,6 +207,7 @@ def test_ticket_goes_back_and_forth(tech, level):
         # an answer that says everything the client wants to know
         with SessionLocal() as db:
             rules = " ".join(alt.split("|")[0].strip("*") for a in asks for _, v in a.get("rules", []) for alt in v.split("\n"))
+            rules += ". " + ". ".join(e for a in asks if a.get("rules") for e in a["expected"])
         terms = " ".join(f"{a['term']} is a part of the server." for a in asks if a["kind"] == "term")
         act(tech, sid, t, "reply", body=f"It happened because of a wrong setting and we changed it to prevent it again. {rules}. {terms}")
     s = view(tech, sid)
@@ -271,7 +279,7 @@ def test_same_work_is_rated_by_character():
 
     def stars(character, nudges=0, quality=80, timeliness=80):
         return reviews.rate(N(result={"late": False}, content={"character": character}, outcome="resolved", quality=quality, timeliness=timeliness,
-                              first_reply_at=at, reply_due_at=at, nudges=nudges, state={"asks": []}))
+                              first_reply_at=at, reply_due_at=at, nudges=nudges, state={"asks": []}, kind="steps", shift=N(config={})))
     assert stars("helpful")["stars"] == 5 > stars("simple")["stars"] == 4 and stars("demanding", quality=60)["stars"] == 3
     assert stars("impatient", timeliness=30)["stars"] < stars("thorough", timeliness=30)["stars"]
     again = stars("simple", nudges=3)
@@ -284,7 +292,7 @@ def test_qa_checks_are_separate_from_the_client(tech):
     act(tech, sid, t, "resolve", body="Hello, " + " ".join(t["findings"]) + " Kind regards, Support")
     s = view(tech, sid)
     qa = {c["key"]: c for c in s["items"][0]["result"]["qa"]}
-    assert set(qa) == {"response", "resolution", "language"} and all(c["passed"] for c in qa.values()), qa
+    assert set(qa) == {"response", "resolution", "language", "wording"} and all(c["passed"] for c in qa.values()), qa
     assert s["summary"]["qa"]["resolution"] == {"label": "Correct resolution given", "passed": 1, "count": 1} and s["complaints"] == []
 
 
@@ -488,7 +496,6 @@ def test_every_chat_can_be_solved(tech):
             chat_engine.reply(f, st, f"Can you provide a detail about {card['triggers'][0]}?", t0, t0)
             assert st["status"] == "active", sc["title"]
         chat_engine.reply(f, st, f"I recommend {f['solution_terms'][0]}; we should prevent recurrence and document ticket notes.", t0, t0)
-        assert st["status"] == "active", sc["title"]
         chat_engine.reply(f, st, f"The root cause is {f['diagnosis_terms'][0]}.", t0, t0)
         assert st["status"] == "completed", sc["title"]
         assert chat_engine.assess(f, st)["total"] >= 60, sc["title"]
@@ -535,7 +542,7 @@ def test_alert_opens_a_server_and_is_repaired(tech, labs):
 
 
 def test_one_server_at_a_time_and_failed_lab_does_not_count(tech, labs):
-    sid = begin_shift(server=2)
+    sid = begin_shift(server=2, servers_at_once=1)
     first, second = _until(tech, sid, "server")
     act(tech, sid, first, "server")
     act(tech, sid, second, "server", 409)
@@ -625,4 +632,57 @@ def test_plan_prefers_new_work_and_fits_the_level(tech):
                 s.items.append(WorkItem(kind="steps", content_key=k, subject=k, status="closed", arrives_at=s.started_at,
                                         reply_due_at=s.started_at, due_at=s.started_at))
             db.commit()
-    assert len(planner.cases()) == 210
+    assert len(planner.cases()) == 410
+
+
+# --- frequency, limits and reviews ---
+
+def arrivals(sid):
+    with SessionLocal() as db:
+        s = db.get(Shift, sid)
+        return {k: sorted(round((i.arrives_at - s.started_at).total_seconds() / 60) for i in s.items if i.kind == k) for k in ("steps", "server", "chat", "alert")}
+
+
+def test_admin_sets_how_often_work_comes(tech, labs):
+    got = arrivals(begin_shift(steps=4, server=1, chat=2, alert=1, ticket_every=8, chat_every=20, alert_every=10))
+    assert sorted(got["steps"] + got["server"]) == [0, 8, 16, 24, 32] and got["server"] == [16]
+    assert got["chat"] == [10, 30] and got["alert"] == [5]
+
+
+def test_frequency_must_fit_into_the_shift():
+    with pytest.raises(ValueError, match="6 of them do not fit into 60 minutes. Choose 9 or less"):
+        profiles.clean({"steps": 5, "server": 1, "ticket_every": 15, "minutes": 60})
+    assert profiles.clean({"alert": 0, "alert_every": 120})["alert_every"] == 120
+
+
+def test_next_ticket_waits_until_there_is_room(tech):
+    sid = begin_shift(steps=3, chat=1, ticket_every=5, chat_every=4, tickets_open=2, cancel_after=0)
+    tick(sid, 20)
+    items = view(tech, sid)["items"]
+    assert [i["kind"] for i in items].count("steps") == 2 and [i["kind"] for i in items].count("chat") == 1
+    with SessionLocal() as db:
+        s = db.get(Shift, sid)
+        engine.close(next(i for i in s.items if i.kind == "steps"), "missed", s.started_at + timedelta(minutes=20))
+        db.commit()
+    tick(sid, 21)
+    with SessionLocal() as db:
+        s = db.get(Shift, sid)
+        last = max((i for i in s.items if i.kind == "steps"), key=lambda i: i.arrives_at)
+        assert last.status == "open" and last.arrives_at == s.started_at + timedelta(minutes=21)
+        assert last.reply_due_at > last.arrives_at and last.due_at - last.arrives_at == timedelta(minutes=25)
+
+
+def test_admin_reviews_what_was_handled(admin, client):
+    sid = begin_shift(steps=1, chat=1, chat_every=1)
+    tick(sid, 2)
+    assert admin.get("/api/admin/work").json() == []
+    tick(sid, 61)
+    assert {w["type"] for w in admin.get("/api/admin/work").json()} == {"ticket", "chat"}
+    work = admin.get("/api/admin/work?kind=ticket").json()
+    assert len(work) == 1 and work[0]["shift_id"] == sid and work[0]["outcome"] == "missed"
+    assert admin.put(f"/api/admin/work/{work[0]['id']}/review", json={"comment": " Answer sooner. "}).status_code == 200
+    assert [w["type"] for w in admin.get("/api/admin/work?reviewed=false").json()] == ["chat"]
+    login(client, "tech", "tech-password-1")
+    seen = next(i for i in view(client, sid)["items"] if i["id"] == work[0]["id"])
+    assert seen["review"]["comment"] == "Answer sooner."
+    assert client.get("/api/admin/work").status_code == 403

@@ -1,0 +1,114 @@
+# Linux cases: the client says little, the technician has to ask for the details.
+
+## Server is slow | Intermediate | Linux
+open: Our server is slow. What's wrong?
+cause: A log search of a user reads the whole disk and all others wait for the disk.
+say: waits for the disk | user reads the whole disk
+fix: Stop the search with the user's agreement and run it with ionice.
+do: stop the search | pause the grep process
+log: iotop shows grep -r of the user jonas with 180 MB/s; iostat shows sdb at 100%.
+config: 8 cores, 32 GB memory; the data is on normal hard disks
+server: Load is 21, CPU idle is 70%, wa is 26%, memory is fine.
+when: About 40 minutes ago.
+trap: Do not reboot the machine.
+prevent: Give users a separate copy of the logs and monitor the disk use.
+scope: Everything on this server, SSH too.
+
+## Program does not start | Beginner | Linux
+open: Our program doesn't start any more.
+cause: The configuration file belongs to root after an edit with sudo, so the program cannot read it.
+say: configuration file belongs to root | cannot read the configuration file
+fix: Correct the owner of the file and start the service.
+do: correct the owner of the file | fix the owner of the configuration
+log: stockd: cannot open /etc/stockd/stockd.conf: Permission denied.
+config: The service stockd runs as the user stock; the file has mode 600 and the owner root
+server: AlmaLinux 9.4; systemctl status stockd says failed, exit code 1.
+when: Since I changed one setting an hour ago.
+trap: Do not run the service as root.
+prevent: Use sudoedit, it keeps the owner and prevents this.
+scope: Only this program.
+
+## Cannot connect to the server | Intermediate | SSH/Access
+open: I can't get into the server. It's urgent!
+cause: The root filesystem is full, so sshd cannot create the session.
+say: root filesystem is full | disk is full
+fix: Free space through the console, then test the login.
+do: free space on the root filesystem | remove old core files
+log: The console shows: sshd: error: /dev/pts: No space left on device; /var/lib/systemd/coredump has 61 GB.
+config: / has 80 GB; core dumps are kept without limit
+server: Ping works, the website shows errors, port 22 answers but closes the session.
+when: Since this morning, yesterday it worked.
+trap: Do not reinstall the server.
+prevent: Limit core dumps in coredump.conf and monitor the disk.
+scope: All users; the website too.
+
+## Network is gone for one program | Senior | Network/Firewall
+open: Our program lost its connection to the other server. Nothing was changed.
+cause: The other server got a new IP address, and /etc/hosts still has the old one.
+say: hosts still has the old | old address in /etc/hosts
+fix: Remove the old line from /etc/hosts so that DNS is used.
+do: remove the old line from /etc/hosts | correct the hosts file
+log: connect to 10.0.0.31 port 5000: No route to host.
+config: /etc/hosts: 10.0.0.31 stock.internal; DNS says 10.0.0.45
+server: Ping to 10.0.0.45 works, the port 5000 is open there.
+when: The connection was lost last night at 22:10.
+trap: Do not turn off the firewall.
+prevent: Use only DNS for internal names, a permanent solution.
+scope: Only the program on app3; other servers can connect.
+
+## Disappearing files | Senior | Linux
+open: Files disappear from our server. Every morning some are missing.
+cause: A cleanup job deletes everything older than 7 days in /srv, not only in /srv/tmp.
+say: cleanup job deletes | cleanup deletes too much
+fix: Stop the job, correct its path and restore the files from the backup.
+do: disable the cleanup job | correct the path of the cleanup job
+log: cron: (root) CMD (find /srv $SUB -mtime +7 -delete); the variable SUB is empty.
+config: /etc/cron.d/cleanup was changed last week; the backup keeps 14 days
+server: Files in /srv/projects are missing, all were older than a week.
+when: Since last Tuesday, always at 03:30.
+trap: Do not delete the old backups.
+prevent: Test cleanup jobs with -print first and use fixed paths to prevent this.
+scope: Three project folders.
+
+## Server restarts by itself | Senior | Linux
+open: Our server restarts by itself. This can't go on!
+cause: The watchdog restarts the server because the kernel hangs on a faulty memory module.
+say: faulty memory module | memory module is broken
+fix: Move the services to the spare server and replace the memory module.
+do: replace the memory module | migrate the services to the spare server
+log: mce: [Hardware Error]: Machine check events logged; EDAC MC0: 214 UE memory read error on DIMM_B2.
+config: Watchdog is on with 60 seconds; the kernel was not updated
+server: last -x shows five restarts in two days, uptime is 3 hours; the temperature is normal.
+when: The first restart was on Sunday night.
+trap: Do not turn off the watchdog only.
+prevent: Monitor the memory errors and replace modules early.
+scope: The whole server.
+escalate: Escalate to the data center team, the memory has to be changed by hand.
+
+## Update does not work | Beginner | Linux
+open: I can't install updates on our server. There is some error.
+cause: The system uses a mirror that no longer exists.
+say: mirror no longer exists | mirror is gone
+fix: Set the official mirror list again and clean the dnf cache.
+do: set the official mirror | correct the repository address
+log: Failed to download metadata for repo 'appstream': Cannot download repomd.xml: Status code: 404 for http://mirror.old.example.
+config: baseurl in /etc/yum.repos.d/almalinux.repo was entered by hand
+server: AlmaLinux 9.3; the internet connection works.
+when: I tried it today, the last update was in summer.
+trap: Do not download packages from other sites.
+prevent: Use the mirror list and not one fixed server, a permanent fix.
+scope: All updates on this one server.
+
+## Database login refused after restore | Intermediate | Linux/Database
+open: Our application says access denied since we restored something.
+cause: The restore brought back an old database user with the old password.
+say: old password of the database user | old database user
+fix: Set the current password for the database user again.
+do: set the password of the database user | reset the database user password
+log: ERROR 1045 (28000): Access denied for user 'crm'@'localhost' (using password: YES).
+config: The application's password was changed in June; the restored dump of the mysql database is from May
+server: MariaDB 10.11 runs, the data is there, root can log in.
+when: We restored the whole database server last night.
+trap: Do not give the user all rights.
+prevent: Restore only the needed databases, not mysql itself, to prevent this.
+scope: Only the CRM; the shop uses another user.

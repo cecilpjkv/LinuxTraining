@@ -16,6 +16,8 @@ import ShiftHome from './pages/ShiftHome.jsx'
 import Shift from './pages/Shift.jsx'
 import AdminShifts from './pages/AdminShifts.jsx'
 import AdminModes from './pages/AdminModes.jsx'
+import AdminWork from './pages/AdminWork.jsx'
+import AdminTraining from './pages/AdminTraining.jsx'
 import AdminPerformance from './pages/AdminPerformance.jsx'
 
 function Shell({ children }) {
@@ -30,8 +32,10 @@ function Shell({ children }) {
               <>
                 <NavLink to="/admin" end>Dashboard</NavLink>
                 <NavLink to="/admin/shifts">Shifts</NavLink>
+                <NavLink to="/admin/work">Reviews</NavLink>
                 <NavLink to="/admin/performance">Performance</NavLink>
                 <NavLink to="/admin/modes">Modes</NavLink>
+                <NavLink to="/admin/training">Training</NavLink>
                 <NavLink to="/admin/attempts">Attempts</NavLink>
                 <NavLink to="/admin/scenarios">Scenarios</NavLink>
                 <NavLink to="/admin/technicians">Technicians</NavLink>
@@ -79,7 +83,11 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/scenarios" element={<Guard role="technician"><TechHome /></Guard>} />
           <Route path="/shifts/:id" element={<Guard><Shift /></Guard>} />
+          <Route path="/shifts/:id/:view" element={<Guard><Shift /></Guard>} />
+          <Route path="/shifts/:id/:view/:item" element={<Guard><Shift /></Guard>} />
           <Route path="/admin/shifts" element={<Guard role="admin"><AdminShifts /></Guard>} />
+          <Route path="/admin/work" element={<Guard role="admin"><AdminWork /></Guard>} />
+          <Route path="/admin/training" element={<Guard role="admin"><AdminTraining /></Guard>} />
           <Route path="/admin/modes" element={<Guard role="admin"><AdminModes /></Guard>} />
           <Route path="/admin/performance" element={<Guard role="admin"><AdminPerformance /></Guard>} />
           <Route path="/attempts/:id" element={<Guard><Attempt /></Guard>} />

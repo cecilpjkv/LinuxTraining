@@ -72,3 +72,5 @@ fieldset { border: 0; border-top: 1px solid var(--line); margin: 14px 0 0; paddi
 .scroll { overflow-x: auto } .scroll select { min-width: 110px; margin: 0 } .trend { width: 100px; height: 30px } .trend polyline { fill: none; stroke: var(--accent); stroke-width: 2 } .trend circle { fill: var(--accent) }
 main:has(.scroll) { max-width: 1500px }
 @media (max-width: 760px) { .result-cols, .modes-page { grid-template-columns: minmax(0, 1fr) } .result-item summary { grid-template-columns: 1fr auto } .span2 { grid-column: auto } }
+.advice { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; margin-bottom: 14px } .advice h3 { margin: 8px 0 4px; font-size: 1rem } .advice ol { margin: 0; padding-left: 20px } .advice li { margin-bottom: 4px } .advice p { margin: 0 }
+.ability { border-top: 1px solid var(--line); padding: 10px 0 } .ability h3 { margin: 0 } .ability > p { margin: 4px 0 }

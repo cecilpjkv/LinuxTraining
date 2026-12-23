@@ -1,0 +1,170 @@
+# Website cases: the technician has to ask for the details.
+
+## Error 500 after a plugin | Beginner | Website
+open: My website is broken. Please help.
+cause: The new plugin calls a PHP function that PHP 8.2 no longer has.
+say: plugin calls a function | plugin does not work with php 8.2
+fix: Turn off the plugin and look for a version for PHP 8.2.
+do: disable the plugin | turn off the plugin
+log: PHP Fatal error: Uncaught Error: Call to undefined function utf8_strings() in plugins/quick-gallery/init.php:12.
+config: WordPress 6.5 with PHP 8.2; the plugin is quick-gallery 1.1
+page: All pages of www.example.com show "500 Internal Server Error", in every browser.
+when: I installed a gallery plugin half an hour ago.
+trap: Do not reinstall WordPress.
+prevent: Test plugins in staging first.
+scope: The whole website and the admin area.
+
+## Redirect loop behind a proxy | Senior | Website/SSL
+open: My browser says something about too many redirects when I open our site.
+cause: The CDN connects by HTTP, and the server sends every HTTP request back to HTTPS.
+say: cdn connects by http | cdn uses http to the server
+fix: Set the CDN's SSL mode to Full (strict).
+do: set the ssl mode to full | change the ssl mode to full strict
+log: curl -I shows HTTP/2 301 with location: https://www.example.com/ again and again.
+config: The CDN's SSL mode is Flexible; nginx redirects port 80 to HTTPS
+page: https://www.example.com, every page: ERR_TOO_MANY_REDIRECTS. The server's own IP address works.
+when: We turned on the CDN this morning.
+trap: Do not remove HTTPS.
+prevent: Use end-to-end encryption for each new domain, a permanent rule.
+scope: All visitors of this domain.
+
+## Shop checkout fails | Intermediate | Website
+open: Customers can't pay in our shop. This costs us money every minute!
+cause: The payment provider's address is blocked for outgoing connections by our firewall.
+say: firewall blocks the payment provider | outgoing connection is blocked
+fix: Allow outgoing connections to the payment provider's new address range.
+do: add the payment provider to the firewall | enable the outgoing connection
+log: cURL error 28: Connection timed out after 10001 ms for https://api.pay.example.
+config: The firewall allows outgoing traffic only to a list; the provider has new addresses
+page: www.shop.example/checkout shows "Payment is not possible at the moment". All other pages work.
+when: The last payment was at 14:06 today.
+trap: Do not turn off the firewall.
+prevent: Allow the provider by its published list and monitor a test payment.
+scope: All payment methods of this provider; bank transfer works.
+
+## Images are missing | Beginner | Website
+open: Our website looks terrible, there are no pictures any more!
+cause: The images are on Linux with lower case names, but the pages use upper case names.
+say: lower case | upper case names
+fix: Correct the names in the pages or rename the files.
+do: correct the file names | fix the names of the images
+log: access log: "GET /Images/Logo.PNG" 404.
+config: The old server was Windows, the new one is Linux; the folder is called images
+page: www.example.com: text is there, but each picture shows a broken symbol. Same in all browsers.
+when: The site moved to the new server last night.
+trap: Do not upload all pictures twice.
+prevent: Use lower case names only, a long-term rule for the web designer.
+scope: All pictures on all pages.
+
+## Website slow in the evening | Senior | Website/Performance
+open: Our website is so slow. Please make it faster.
+cause: A database query for the product filter has no index and reads the whole table.
+say: query has no index | index is missing
+fix: Add an index for the filter columns and check the query time.
+do: add an index | create an index
+log: slow log: Query_time: 7.9, Rows_examined: 1,204,331, SELECT ... FROM products WHERE color=... ORDER BY price.
+config: MariaDB with 1.2 million products; CPU at 95% by mariadbd, memory is fine
+page: Only category pages with a filter, for example /shoes?color=red, need 8 seconds. The home page is fast.
+when: It started when we imported the new catalogue two weeks ago, it is worst at 8 pm.
+trap: Do not buy a bigger server before we know the cause.
+prevent: Monitor the slow query log after each import.
+scope: All visitors who use the filter.
+
+## 404 on all pages except the home page | Beginner | Website
+open: The links on our website don't work any more.
+cause: The .htaccess file was not copied, so the friendly addresses do not work.
+say: htaccess was not copied | htaccess is missing
+fix: Create the .htaccess again by saving the permalinks in WordPress.
+do: restore the htaccess | create the htaccess again
+log: AH00128: File does not exist: /var/www/html/about-us.
+config: Apache with WordPress; mod_rewrite is on; the folder has no .htaccess
+page: The home page works, /about-us and all others show "404 Not Found".
+when: Our colleague copied the site to a new folder this morning.
+trap: Do not create each page again.
+prevent: Copy hidden files too, rsync does it, that prevents this.
+scope: All pages except the home page.
+
+## Site not secure for www only | Intermediate | Website/SSL
+open: Some of my customers get a warning that my website is dangerous, but I don't see it.
+cause: The certificate does not contain the name with www.
+say: certificate does not contain www | www is missing in the certificate
+fix: Issue the certificate for both names and reload the web server.
+do: reissue the certificate for both names | add www to the certificate
+log: NET::ERR_CERT_COMMON_NAME_INVALID; subject alternative name: DNS:example.com.
+config: nginx answers for both names; the certificate is from Let's Encrypt
+page: https://example.com works, https://www.example.com shows the warning.
+when: I ordered the certificate yesterday.
+trap: Do not tell customers to ignore the warning.
+prevent: Redirect to one name and include both in the renewal, a permanent fix.
+scope: Everybody who types www.
+
+## White page after update | Intermediate | Website/WordPress
+open: After an update I only see a white page.
+cause: The update was interrupted, so files of two WordPress versions are mixed.
+say: update was interrupted | files of two versions are mixed
+fix: Copy the complete WordPress files of the new version again, without wp-content.
+do: update the wordpress core files again | repair the wordpress core files
+log: PHP Fatal error: require(): Failed opening required 'wp-includes/class-wp-hook-new.php'.
+config: version.php says 6.6, but half of wp-includes is from 6.4; the disk was full for a moment
+page: www.example.com and /wp-admin are both white.
+when: I started the update at noon and my browser showed an error.
+trap: Do not delete wp-content.
+prevent: Check free space and make a backup before updates, that will prevent this.
+scope: The whole website.
+
+## Login loop | Senior | Website
+open: Users can't log in to our portal. They enter the password and see the login page again.
+cause: The sessions are stored on each web server separately, and the load balancer switches between them.
+say: sessions are stored on each web server | sessions are not shared
+fix: Store the sessions in Redis for both servers.
+do: enable redis for the sessions | configure shared sessions in redis
+log: web1 creates session 8f3a, the next request goes to web2: session not found.
+config: Two web servers behind a load balancer; sessions are saved in local files
+page: portal.example.com/login; sometimes the login works at the third try.
+when: The second web server was added on Wednesday.
+trap: Do not switch off the login.
+prevent: Test with both servers in staging before going live.
+scope: About half of all logins.
+
+## Old content after changes | Beginner | Website/Cache
+open: I changed the prices on our website but customers still see the old ones.
+cause: The page cache still delivers the old pages.
+say: cache delivers the old pages | old pages from the cache
+fix: Clear the page cache and check the page without login.
+do: clear the page cache | remove the old pages from the cache
+log: Response header: x-cache: HIT, age: 71244.
+config: The cache keeps pages for 24 hours; it is not cleared after a change
+page: www.example.com/prices. When I am logged in I see the new prices.
+when: I changed them yesterday afternoon.
+trap: Do not enter the prices again.
+prevent: Let the plugin clear the cache at each change, a permanent fix.
+scope: All visitors who are not logged in.
+
+## Strange pages in Google | Senior | Website/Security
+open: Google shows Japanese pages for our website. We are a bakery!
+cause: An outdated plugin let an attacker upload spam pages.
+say: attacker uploaded spam pages | outdated plugin was used by an attacker
+fix: Keep the evidence, isolate the site, remove the spam and update the plugin.
+do: patch the outdated plugin | isolate the site
+log: access log: POST /wp-content/plugins/file-share/upload.php 200 from 203.0.113.200, then 4,100 new files.
+config: The plugin file-share is version 1.0, version 1.9 fixes a known hole
+page: site:bakery.example shows 3,900 pages with Japanese text; our normal pages look fine.
+when: Google wrote to us yesterday, the files are nine days old.
+trap: Do not delete the logs.
+prevent: Update plugins every week, rotate credentials and monitor new files.
+scope: One website, no other site of the account.
+escalate: Escalate to the security team and keep the evidence.
+
+## Upload fails with 413 | Beginner | Website
+open: I can't upload my new video to our website.
+cause: nginx allows only 10 MB per upload.
+say: nginx allows only 10 mb | nginx upload limit
+fix: Raise client_max_body_size and the PHP upload limits, then reload nginx.
+do: raise client_max_body_size | increase client_max_body_size
+log: client intended to send too large body: 88210432 bytes.
+config: client_max_body_size is 10m; upload_max_filesize is 128M
+page: In the media library, the message is "413 Request Entity Too Large".
+when: I tried it today for the first time, pictures always worked.
+trap: Do not allow uploads without any limit.
+prevent: Put videos on a video platform, a long-term solution.
+scope: Only files over 10 MB.

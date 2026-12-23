@@ -4,12 +4,14 @@ from datetime import datetime
 
 from ...models import Shift, WorkItem
 from .. import chat_engine, written
-from . import escalation, owner, reviews
+from . import escalation, owner, reviews, skills
 
 QUALITY = 0.7
 WEIGHT = {"steps": 1, "chat": 1, "owner": 1, "server": 2, "alert": 2}
 ASK_SHARE = 0.25  # of a ticket's quality when the client asked something back
 LANGUAGE_SHARE = 0.1  # of a chat's quality
+INFO_SHARE = 0.2  # of a ticket that began with too little information: did they ask for what was missing?
+WORDING_POINTS = 10  # off the quality for replies like from a chatbot, and for replies the client cannot follow
 LAB_SHARE = 0.8  # of a repair's quality; the rest is the closing message
 
 
@@ -33,7 +35,7 @@ def timeliness(item: WorkItem) -> list[dict]:
     first = on_time(item.first_reply_at, item.arrives_at, item.reply_due_at)
     solved = item.outcome == "resolved"
     done = 0.0 if not solved else 1.0 if solved_at(item) <= item.due_at else 0.5
-    calm = 0.0 if item.first_reply_at is None or item.outcome == "left" else max(0.0, 1 - item.nudges / 3)
+    calm = 0.0 if item.first_reply_at is None or item.outcome in ("left", "cancelled") else max(0.0, 1 - item.nudges / 3)
     if item.kind == "chat":
         parts = [("Chat picked up", 40, first), ("Solved in time", 30, done), ("Client not left waiting", 30, calm)]
     elif item.kind == "owner":
@@ -92,6 +94,18 @@ def score_item(item: WorkItem) -> None:
     if item.kind == "server" and (bad := written.conduct(said)):
         res["violations"] = bad
         quality = max(0.0, quality - sum(v["deduction"] for v in bad))
+    info = item.content.get("info") if item.kind == "steps" else None
+    if info:
+        asked = item.state.get("info_asked", [])
+        needed = [i for i in info if i["needed"]]
+        share = sum(i["key"] in asked for i in needed) / len(needed)
+        if resolved:
+            quality = (1 - INFO_SHARE) * quality + INFO_SHARE * 100 * share
+        res["info"] = {"percent": round(100 * share), "topics": [{"label": i["label"], "answer": i["answer"], "needed": i["needed"], "asked": i["key"] in asked} for i in info]}
+    wording = item.state.get("wording") if item.kind in reviews.WORDED else None
+    if wording:
+        res["wording"] = [{"kind": k, "label": reviews.WORDING[k], "found": found, "deduction": WORDING_POINTS} for k, found in wording.items()]
+        quality = max(0.0, quality - WORDING_POINTS * len(wording))
     asks = item.state.get("asks") if item.kind in ("steps", "server") else None
     if asks:
         share = sum(a.get("score", 0) if a.get("done") else 0 for a in asks) / len(asks)
@@ -168,6 +182,9 @@ def score_shift(shift: Shift) -> None:
         "escalations": sum(bool(i.state.get("by_tech")) for i in items),
         "escalations_right": sum(bool(i.state.get("by_tech")) and i.outcome == "resolved" for i in items),
         "unapproved": sum(bool(a.get("unapproved")) for i in items for a in i.state.get("asks", [])),
-        "nudges": sum(i.nudges for i in items), "lost_chats": sum(i.kind == "chat" and i.outcome in ("missed", "left") for i in items),
-        "rating": average_rating(items), "qa": reviews.qa_summary(counted), "complaints": reviews.complaints(shift), "peak_parallel": peak_parallel(items),
+        "nudges": sum(i.nudges for i in items), "lost_chats": sum((i.kind == "chat" or i.content.get("channel") == "chat") and i.outcome in ("missed", "left", "cancelled") for i in items),
+        "cancelled": sum(i.outcome == "cancelled" for i in items),
+        "rating": average_rating(items), "qa": reviews.qa_summary(counted), "skills": skills.measure(counted, right, choices), "complaints": reviews.complaints(shift), "peak_parallel": peak_parallel(items),
     }
+    m = shift.summary
+    shift.summary = {**m, "advice": skills.advice(m["qa"], m["skills"], len(counted), m["late_replies"], m["nudges"], right, choices)}

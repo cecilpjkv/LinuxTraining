@@ -1,0 +1,151 @@
+# Clients who need the steps to do something themselves ("##?": a question, nothing is broken).
+
+##? Steps to add a new disk | Linux | medium | technical | normal
+We ordered a second disk, it shows up as /dev/sdb. What are the steps to use it as /data?
+- Create a partition and a filesystem, for example with parted and mkfs.xfs {mkfs*|filesystem ; partition|parted|fdisk|sdb|mkfs*}
+- Mount it on /data and add it to /etc/fstab by UUID {fstab ; uuid|mount*}
+- Test with mount -a before you reboot {mount -a|test*}
+
+##? Steps to set up SSH keys | Linux | easy | basic_technical | calm
+How can I log in with a key instead of a password? I use Windows 11.
+- Create a key pair with ssh-keygen in PowerShell {ssh-keygen|key pair}
+- Add the public key to ~/.ssh/authorized_keys on the server {authorized_keys ; public|key}
+- Turn off password login only after the key login was tested {test* ; password|key}
+
+##? How to extend swap | Linux | easy | technical | normal
+Our VPS has no swap. Could you give me the commands to add 4 GB?
+- Create the file with fallocate or dd and set its mode to 600 {fallocate|dd ; 600|chmod|mode}
+- Run mkswap and swapon {mkswap ; swapon}
+- Add the file to /etc/fstab so that it stays after a reboot {fstab}
+
+##? How to find what fills the disk | Linux | easy | basic_technical | confused
+Disk usage is at 90%. How do I find out which folders are the big ones?
+- df -h shows which filesystem is full {df}
+- du -xh --max-depth=1 / | sort -h shows the biggest folders step by step {du ; sort|max-depth|folder*|biggest}
+- Check /var/log, old backups and the package cache first {var/log|backups|cache}
+
+##? How to run a script at boot | Linux | medium | technical | normal
+What is the right way to start our Python service when the server boots?
+- Create a systemd unit in /etc/systemd/system with ExecStart and User {unit|systemd ; execstart|service|etc/systemd}
+- Run systemctl daemon-reload and systemctl enable --now {daemon-reload|enable}
+- Restart=on-failure brings it back after a crash {restart ; failure|crash|on-failure}
+
+##? How to redirect HTTP to HTTPS in nginx | Web Server | easy | technical | normal
+Can you tell me how to send all visitors of our nginx site from http to https?
+- Use a server block for port 80 with return 301 https://$host$request_uri {301|return ; https|80|redirect*}
+- Test the configuration with nginx -t and reload {nginx -t|test* ; reload*}
+- Check with curl -I that the answer is a single 301 {curl}
+
+##? How to install a free certificate | Web Server | easy | basic_technical | calm
+We run Apache on AlmaLinux 9. What do I need to do to get a Let's Encrypt certificate?
+- Install certbot and its Apache plugin from EPEL {certbot ; epel|install*|apache}
+- Run certbot --apache -d with your domain, port 80 must be reachable {certbot ; 80|domain|apache}
+- Renewal runs by a timer, test it with certbot renew --dry-run {renew* ; dry-run|timer|test|automatic*}
+
+##? How to block one country or IP | Security | easy | basic_technical | impatient
+One IP address, 203.0.113.50, floods our contact form. How can I block it myself?
+- Use a firewalld rich rule or an nft rule that drops this address {rich rule|firewall*|nft|drop*|reject*}
+- Make the rule permanent and reload the firewall {permanent ; reload*|firewall*|rule}
+- Fail2ban can block such visitors automatically {fail2ban|automatic*}
+
+##? How to import a big SQL file | Database | easy | technical | normal
+I have an 8 GB SQL dump. What is the best way to import it on the server?
+- Import it on the command line, mysql database < dump.sql {command line|shell|mysql ; dump*|import*}
+- Run it in screen or tmux so that a lost connection does not stop it {screen|tmux}
+- Check that at least twice the size is free on the disk {disk|space ; free|twice|size}
+
+##? How to create a database and user | Database | easy | basic_technical | confused
+What do I type to create a database "crm" with its own user in MariaDB?
+- CREATE DATABASE crm creates the database {create database}
+- CREATE USER with a strong password, limited to localhost {create user ; localhost|password}
+- GRANT ALL ON crm.* gives rights on this database only {grant}
+
+##? How to upgrade PHP without breaking the site | PHP / Applications | medium | basic_technical | normal
+We are on PHP 7.4 and need 8.2. How do we do this safely?
+- Test the site on a staging copy with PHP 8.2 first {staging|test copy|copy|test* ; 8.2|staging|first}
+- Update the application, plugins and themes before the switch {plugin*|application|theme* ; updat*}
+- Keep PHP 7.4 installed so that you can go back quickly {go back|switch back|rollback|7.4}
+
+##? How to set up log rotation | Linux | medium | technical | normal
+Our app writes to /opt/app/app.log and it is never rotated. What should the config look like?
+- Put a file in /etc/logrotate.d with daily, rotate 14 and compress {logrotate.d|logrotate* ; daily|rotate|compress|size}
+- Use copytruncate if the app cannot reopen its log {copytruncate|reopen|postrotate}
+- Test it with logrotate -d and then -f {logrotate ; -d|-f|test*|debug|force}
+
+##? How to copy a website to a new server | Hosting | medium | technical | normal
+We want to move our site from the old server to the new one ourselves. What is the right order?
+- Lower the TTL of the DNS records one day before {ttl ; dns|day|lower*}
+- Copy the files with rsync and the database with mysqldump {rsync ; mysqldump|dump|database}
+- Test with an entry in your hosts file before you change DNS {hosts file|hosts|test*}
+
+##? How to check who logged in | Security | easy | technical | normal
+Is there a way to see who logged in to our server in the last days?
+- last and lastlog show the logins with IP address and time {last|lastlog}
+- Failed attempts are listed by lastb or in /var/log/secure {lastb|secure|failed|journalctl}
+- If you find an unknown address, tell us at once and change the passwords {unknown ; change|tell|password*|contact}
+
+##? How to limit SSH to our office | Security | medium | technical | normal
+We want SSH to be open only for our office IP 198.51.100.7. How do we do it without locking ourselves out?
+- Add the office IP to the ssh service with a firewalld zone or rich rule {firewall*|rich rule|zone ; office|ip|ssh}
+- Remove the general ssh rule only after the new rule was tested {test* ; remov*|general|rule}
+- Keep a session open and know how to reach the console {session|console}
+
+##? How to add swap alert and monitoring | Linux | medium | technical | normal
+How can we get a mail when the disk is more than 85% full?
+- A small script with df and mail in cron is enough for one server {script|df ; cron|mail}
+- Monitoring such as Zabbix or Netdata suits several servers better {zabbix|netdata|nagios|prometheus|monitoring}
+- We can also add this check to our monitoring for you {we can|our monitoring|for you}
+
+##? How to connect with SFTP | Hosting | easy | non_technical | confused, non_technical
+My web designer needs to upload files. What do I have to send him?
+- He needs the host name, port 22, the user name and the protocol SFTP {sftp ; host*|22|user*|port}
+- FileZilla or WinSCP are programs that work well {filezilla|winscp}
+- Create an own user for him instead of sharing your password {own user|separate|another user|not share|instead of sharing}
+
+##? How to reset a WordPress password in the database | PHP / Applications | medium | basic_technical | impatient
+I'm locked out of WordPress and the reset mail never arrives. Can I change the password on the server?
+- wp user update admin --user_pass sets a new password with WP-CLI {wp-cli|wp user|user_pass}
+- Without WP-CLI, change user_pass in the wp_users table with the function MD5 {wp_users|user_pass|md5|table}
+- The missing reset mail should be checked too, an SMTP plugin helps {smtp|mail ; plugin|check*|missing}
+
+##? How to see why a site is slow | Web Server | medium | technical | impatient
+Our site needs 6 seconds to load. Which steps should we follow to find the reason?
+- Measure first with curl or the browser tools whether the server or the page itself is slow {curl|browser|measur*|ttfb}
+- Check load, memory and disk with top and iostat {top|iostat|load}
+- Turn on the slow query log and the PHP-FPM slow log {slow query|slow log|slowlog}
+
+##? How to give a user access to one folder only | Linux | medium | technical | normal
+A partner should upload files into /srv/partner and must not see anything else. How is that done?
+- Use an SFTP-only account with ForceCommand internal-sftp and ChrootDirectory {chroot*|internal-sftp|forcecommand}
+- The chroot folder must belong to root and must not be writable for others {root ; writable|belong*|owned|owner}
+- Give the partner a writable folder inside it {inside|subfolder|writable folder|upload}
+
+##? How to roll back a bad update | Linux | hard | technical | agitated
+Yesterday's dnf update broke our app. Can I undo it?
+- dnf history shows the number of yesterday's update {dnf history|history}
+- dnf history undo with this number puts the old versions back {undo|rollback}
+- Take a snapshot first and exclude the package until it is fixed {snapshot|backup|exclude*}
+
+##? How to change the hostname | Linux | easy | technical | normal
+Our server is called vps1234 and should be web1.example.com. What has to be changed?
+- hostnamectl set-hostname web1.example.com sets the name {hostnamectl}
+- Update /etc/hosts and the DNS A record {hosts|a record|dns}
+- Ask us to change the reverse DNS if the server sends mail {reverse|ptr|rdns}
+
+##? How to schedule a job | Linux | easy | basic_technical | confused
+I need to run /opt/report.sh every weekday at 7 in the morning. How do I enter this?
+- The line is 0 7 * * 1-5 /opt/report.sh {0 7|1-5}
+- Enter it with crontab -e {crontab}
+- Send the output to a log file so that you can see errors {log|output|mail}
+
+##? How to test a backup | Hosting | medium | basic_technical | normal
+We have backups, but we never tested them. What would a test look like?
+- Restore a copy to a separate folder or a test server, never over the live site {separate|test server|another|copy ; restor*|live|folder}
+- Import the database under another name and open the site with it {database ; another name|import*|different name}
+- Write down how long it took and repeat it every three months {how long|repeat*|month*|regular*}
+
+##? How to safely reboot a server | Linux | easy | basic_technical | calm
+We have to reboot our server for the first time in two years. What should we check before?
+- Make sure that a fresh backup or snapshot exists {backup|snapshot}
+- Check that all services are enabled and that mount -a gives no errors {enabled ; mount|service*|fstab}
+- Have the console ready and plan the reboot outside business hours {console|outside|hours|night|weekend}

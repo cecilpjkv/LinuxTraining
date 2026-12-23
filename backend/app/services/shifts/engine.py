@@ -11,14 +11,14 @@ from datetime import datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from ...content import followups
 from ...content.characters import CHARACTERS
 from ...models import Scenario, Shift, TrainingAttempt, User, WorkItem, WorkMessage
 from .. import chat_engine, chat_rules, settings_store, written
 from ..scheduler import ACTIVE, ENDED, now as clock, scheduler
-from . import dialogue, escalation, owner, planner, reviews, scoring
+from . import dialogue, escalation, owner, planner, profiles, proof, reviews, scoring, skills
 
 log = logging.getLogger("shifts")
 
@@ -40,6 +40,7 @@ CHASES = [  # each one is angrier than the one before; the mood decides where a 
     "I'm very disappointed with this support. I want to know who is responsible for my ticket.",
     "If I don't get an answer right now, I will cancel everything and move to another provider!",
 ]
+CANCELS = ("steps", "server", "chat")  # kinds whose client gives up when the resolution time is over
 CHASE_FROM = {"calm": 0, "normal": 1, "tense": 3, "furious": 4}
 BROKEN_PROMISE = ["You said you would get back to me in {m} minutes. Is there any news?",
                   "The {m} minutes you asked for are over. What did you find?"]
@@ -78,7 +79,18 @@ def lock(db: Session, shift_id: int) -> Shift | None:
 
 
 def _mood(item: WorkItem) -> str:
-    return item.shift.config[{"chat": "chat_mood", "owner": "owner_mood"}.get(item.kind, "ticket_mood")]
+    return item.shift.config["chat_mood" if is_chat(item) else "owner_mood" if item.kind == "owner" else "ticket_mood"]
+
+
+def is_chat(item: WorkItem) -> bool:
+    """A live chat; those about a broken website come with a server, like a server ticket."""
+    return item.kind == "chat" or item.content.get("channel") == "chat"
+
+
+def _soon(item: WorkItem, at: datetime, low: int = 20, high: int = 60) -> str:
+    """When the client writes back: in a chat much sooner than in a ticket."""
+    seconds = random.randint(low, high)
+    return (at + timedelta(seconds=max(4, seconds // 4) if is_chat(item) else seconds)).isoformat()
 
 
 def _patience(item: WorkItem) -> float:
@@ -87,12 +99,12 @@ def _patience(item: WorkItem) -> float:
 
 
 def _chase_after(item: WorkItem) -> timedelta:
-    return timedelta(minutes=CHASE_MINUTES[item.priority]) * _patience(item)
+    return (CHAT_SILENCE if is_chat(item) else timedelta(minutes=CHASE_MINUTES[item.priority])) * _patience(item)
 
 
 def close(item: WorkItem, outcome: str, at: datetime) -> None:
     item.status, item.outcome, item.closed_at, item.next_nudge_at = "closed", outcome, at, None
-    item.unread = outcome in ("missed", "left", "lab_failed")
+    item.unread = outcome in ("missed", "left", "cancelled", "lab_failed")
 
 
 # --- the clock ---
@@ -104,7 +116,7 @@ def advance(db: Session, shift_id: int, at: datetime | None = None) -> Shift | N
     if shift and shift.status != "completed":
         if shift.status == "active":
             _owner_comes_early(shift, at)
-            for item in sorted(shift.items, key=lambda i: i.kind == "owner"):  # the owner sees what happened to the rest
+            for item in sorted(shift.items, key=lambda i: (i.kind == "owner", i.arrives_at)):  # the owner sees what happened to the rest
                 _advance_item(db, shift, item, at, after)
             if at >= shift.ends_at:
                 _finish(shift, shift.ends_at, "the shift is over", after)
@@ -128,7 +140,7 @@ def advance_all(db: Session) -> None:
 
 def _advance_item(db: Session, shift: Shift, item: WorkItem, at: datetime, after: list[Callable]) -> None:
     if item.status == "scheduled":
-        if item.arrives_at > at:
+        if item.arrives_at > at or _must_wait(shift, item, at):
             return
         if item.kind == "owner":
             _settle(db, shift, at)  # ratings the owner may complain about
@@ -139,11 +151,13 @@ def _advance_item(db: Session, shift: Shift, item: WorkItem, at: datetime, after
         _sync_lab(db, shift, item, at)
     if item.kind in ("steps", "server") and item.status != "closed" and item.state.get("client_at") and at >= datetime.fromisoformat(item.state["client_at"]):
         _client_writes(item, at)
+    if item.kind in CANCELS and item.status != "closed":
+        _may_cancel(item, at)
     if item.status == "closed" or not item.next_nudge_at or at < item.next_nudge_at:
         if item.kind == "chat" and item.status == "active":
             _chat_patience(item, at)
         return
-    if item.kind == "chat":
+    if item.kind == "chat" or item.status == "ringing":
         _chat_silence(item, at)
     elif item.kind == "owner":
         _owner_insists(shift, item, at)
@@ -161,6 +175,60 @@ def _advance_item(db: Session, shift: Shift, item: WorkItem, at: datetime, after
         item.next_nudge_at = at + _chase_after(item) if item.nudges < MAX_CHASES else None
 
 
+def _must_wait(shift: Shift, item: WorkItem, at: datetime) -> bool:
+    """The mode limits how many tickets or chats are open at a time: the next one comes when there is room."""
+    if item.kind in ("alert", "owner"):
+        return False
+    limit = shift.config.get("chats_open" if is_chat(item) else "tickets_open", 0)
+    if limit and sum(i.kind not in ("alert", "owner") and is_chat(i) == is_chat(item) and i.status not in ("scheduled", "closed") for i in shift.items) >= limit:
+        if not item.state.get("held"):
+            keep(item, held=True)
+        return True
+    if item.state.get("held"):
+        if shift.ends_at - at < timedelta(minutes=profiles.LAST_CALL):
+            return True  # too late to be solved: it does not come any more
+        late = at - item.arrives_at
+        item.arrives_at, item.reply_due_at, item.due_at = at, item.reply_due_at + late, min(item.due_at + late, shift.ends_at)
+        keep(item, held=False)
+    return False
+
+
+def _may_cancel(item: WorkItem, at: datetime) -> None:
+    """Not solved in time: the client says so, waits a little longer, then cancels and closes the ticket or chat."""
+    grace = item.shift.config.get("cancel_after", 0)
+    if not grace or at < item.due_at or item.state.get("solution_id"):
+        return
+    if not item.state.get("warned"):
+        keep(item, warned=at.isoformat(), promise=None)
+        say(item, "customer", random.choice(followups.CANCEL_WARNING).format(m=grace), at)
+        if item.status == "answered":
+            item.status = "customer_reply"
+        if item.status != "ringing":
+            item.next_nudge_at = None  # the next thing they say is that they cancel
+        return
+    if item.state.get("promise") and item.next_nudge_at and at < item.next_nudge_at:
+        return  # they agreed to wait for the minutes the technician asked for
+    if at >= max(item.due_at, datetime.fromisoformat(item.state["warned"])) + timedelta(minutes=grace):
+        _cancel(item, random.choice(followups.CANCEL), at)
+
+
+def _cancel(item: WorkItem, text: str, at: datetime) -> None:
+    say(item, "customer", text.format(what="chat" if is_chat(item) else "ticket"), at)
+    if item.kind == "chat":
+        keep(item, status="abandoned")
+    close(item, "cancelled", at)
+
+
+def _still_broken(db: Session, item: WorkItem) -> bool | None:
+    """After the closing message: did the check of the server fail? None: it is still being checked."""
+    a = db.get(TrainingAttempt, item.attempt_id) if item.kind == "server" and item.attempt_id else None
+    if not a:
+        return False
+    if a.status not in ENDED:
+        return None
+    return a.status != "failed" and bool(a.score) and not a.score.passed
+
+
 def _arrive(item: WorkItem) -> None:
     at = item.arrives_at
     if item.kind == "chat":
@@ -170,7 +238,7 @@ def _arrive(item: WorkItem) -> None:
         item.status, item.next_nudge_at = "firing", item.reply_due_at
         say(item, "system", f"{item.content['severity'].upper()}: {item.subject} - {item.content['output']}", at)
     else:
-        item.status, item.next_nudge_at = "open", item.reply_due_at
+        item.status, item.next_nudge_at = "ringing" if is_chat(item) else "open", item.reply_due_at
         say(item, "customer", item.content["customer_message"], at)
 
 
@@ -189,8 +257,8 @@ def _owner_target(shift: Shift, item: WorkItem) -> WorkItem | None:
 
 
 def _owner_writes(shift: Shift, item: WorkItem, at: datetime) -> None:
-    kind, target = owner.topic(shift, item, at, random)
-    item.state = {"topic": kind, "target": target.id if target else None, "got": []}
+    kind, target = (item.state["topic"], _owner_target(shift, item)) if item.state.get("topic") else owner.topic(shift, item, at, random)
+    item.state = {**item.state, "topic": kind, "target": target.id if target else None, "got": []}
     say(item, "customer", owner.opening(kind, target, _mood(item), random, reviews.late(shift.items)), item.arrives_at)
     item.status, item.next_nudge_at = "customer_reply", item.reply_due_at
 
@@ -278,7 +346,16 @@ def _client_writes(item: WorkItem, at: datetime) -> None:
     """The client's answer to the technician's last reply: a repeated or new question, or thanks and goodbye."""
     asks, rounds = item.state["asks"], list(item.state["rounds"])
     again = [a for a in asks if a.get("again")]
-    if again:
+    if item.state.get("solution_id") and (broken := _still_broken(object_session(item), item)) is not False:
+        if broken:
+            _cancel(item, followups.CANCEL_BROKEN, at)
+        return  # still being checked: the client looks at it in a moment
+    if item.state.get("info_due"):
+        return _client_informs(item, at)
+    if item.state.get("say_next"):  # a complaint about the wording, or they did not understand what is wanted
+        body = item.state["say_next"]
+        keep(item, say_next=None)
+    elif again:
         body = random.choice(followups.AGAIN).format(q=again[0]["q"])
         keep(item, asks=[{**a, "again": False} for a in asks])
     elif rounds:
@@ -288,6 +365,9 @@ def _client_writes(item: WorkItem, at: datetime) -> None:
         if any(a["kind"] == "new" for a in new):  # another problem needs more time
             extra = timedelta(minutes=item.shift.config["ticket_resolve"] * 0.4)
             item.due_at = max(item.due_at, min(item.due_at + extra, item.shift.ends_at))
+    elif proof.needed(item) and not proof.given(item):
+        say(item, "customer", random.choice(followups.NO_PROOF), at)
+        return close(item, "resolved", at)
     else:
         say(item, "customer", random.choice(followups.THANKS[_mood(item)]), at)
         return close(item, "resolved", at)
@@ -296,16 +376,88 @@ def _client_writes(item: WorkItem, at: datetime) -> None:
     item.status, item.next_nudge_at = "customer_reply", at + _chase_after(item)
 
 
+def _client_informs(item: WorkItem, at: datetime) -> None:
+    """The details the technician asked for, two at a time: the client has to look for the rest."""
+    due, given = item.state["info_due"], item.state.get("info_given", [])
+    now, rest = due[:2], due[2:]
+    facts = {i["key"]: i["answer"] for i in item.content["info"]}
+    start = followups.INFO_AGAIN if all(k in given for k in now) else random.choice(followups.INFO_START)
+    say(item, "customer", "\n\n".join([start, *(facts[k] for k in now)] + ([followups.INFO_MORE] if rest else [])), at)
+    keep(item, info_due=rest, info_given=[*given, *(k for k in now if k not in given)], promise=None, client_at=_soon(item, at, 15, 40) if rest or item.state.get("say_next") else None)
+    item.status, item.next_nudge_at = "customer_reply", at + _chase_after(item)
+
+
+def _asked_for_info(item: WorkItem, body: str, at: datetime, holding: bool) -> bool:
+    """A ticket that began with too little information: does the client have to answer a question of the technician?"""
+    info = item.content.get("info")
+    if not info or item.state.get("solution_id"):
+        return False
+    keys, asked = dialogue.requested(info, body), item.state.get("info_asked", [])
+    if keys:
+        fresh = [k for k in keys if k not in asked]
+        keep(item, info_asked=[*asked, *fresh], info_due=fresh or keys, client_at=_soon(item, at))
+    elif "?" in body and not holding and item.state.get("unclear", 0) < 2 and not any(map(dialogue.is_open, item.state.get("asks", []))):
+        keep(item, unclear=item.state.get("unclear", 0) + 1, say_next=random.choice(followups.INFO_UNCLEAR), client_at=_soon(item, at))
+    else:
+        return False
+    return True
+
+
+def _judge_style(item: WorkItem, body: str, at: datetime) -> dict:
+    """Replies like from a chatbot, or too technical for this client: the client complains the first time, the owner hears of it."""
+    faults = dialogue.style_faults(item, body)
+    noted = item.state.get("wording", {})
+    new = [k for k in faults if k not in noted]
+    if faults:
+        keep(item, wording={**noted, **{k: noted.get(k) or faults[k][:4] for k in faults}})
+    if new:
+        _owner_hears(item, at)
+    return {k: faults[k] for k in new}
+
+
+def _style_ask(kind: str) -> dict:
+    return {"key": f"style:{kind}", "kind": "style", "style": kind, "q": random.choice(followups.STYLE[kind]),
+            "expected": ["The same in your own words, about this case" if kind == "robotic" else "The same in simple words"]}
+
+
+def _owner_hears(item: WorkItem, at: datetime) -> None:
+    """The owner complains about the wording and raises it to management, who ask for an explanation themselves."""
+    shift = item.shift
+    if not shift.config["owner"]:
+        return
+    mine = [i for i in shift.items if i.kind == "owner" and i.state.get("topic") in ("wording", "management_wording")]
+    if len(mine) >= 3 or any(i.state["target"] == item.id for i in mine):
+        return
+    plan = [("wording", owner.NAME, 45)] + ([("management_wording", escalation.MANAGEMENT, 300)] if not mine else [])
+    for topic, name, seconds in plan:
+        when = at + timedelta(seconds=seconds)
+        if when < shift.ends_at:
+            shift.items.append(WorkItem(kind="owner", content_key="owner", subject="Wording of a reply", department="Management", priority="high", customer_name=name,
+                                        content={}, state={"topic": topic, "target": item.id}, status="scheduled", arrives_at=when,
+                                        reply_due_at=when + timedelta(seconds=shift.config["owner_reply"]), due_at=min(when + timedelta(minutes=10), shift.ends_at)))
+
+
 def _expect_client(item: WorkItem, at: datetime, body: str, holding: bool) -> None:
     """After a reply to the client: which questions it answered, and whether the client writes back soon."""
-    asks, again = dialogue.answer(item.state.get("asks", []), body, holding)
+    new = _judge_style(item, body, at)
+    asks, again = dialogue.answer(item.state.get("asks", []), body, holding, item.state.get("wording") and dialogue.style_faults(item, body), proof.given(item))
     keys = {a["key"] for a in again}
     keep(item, asks=[{**a, "again": True} if a["key"] in keys else a for a in asks])
+    doubts = [_style_ask(next(iter(new)))] if new else []
+    if item.state.get("solution_id") and proof.needed(item) and not proof.given(item) and not any(a["kind"] == "proof" for a in asks):
+        doubts.append({"key": "proof", "kind": "proof", "q": random.choice(followups.PROOF_WANTED), "expected": ["Console output or a test result that shows it works"]})
+    if doubts:
+        keep(item, asks=[*item.state["asks"], *doubts], say_next="\n\n".join(d["q"] for d in doubts), client_at=_soon(item, at))
+        item.next_nudge_at = None
+        _asked_for_info(item, body, at, holding)
+        return
+    if _asked_for_info(item, body, at, holding):
+        return
     waiting = any(dialogue.is_open(a) for a in asks) and not again
     rounds = item.state.get("rounds", [])
     solved = bool(item.state.get("solution_id"))
     if again or (not waiting and (solved or (rounds and rounds[0] != "doubt"))):  # doubts come after the solution only
-        keep(item, client_at=(at + timedelta(seconds=random.randint(20, 60))).isoformat())
+        keep(item, client_at=_soon(item, at))
         if solved and not again:
             item.next_nudge_at = None  # it is the client's turn
 
@@ -408,6 +560,8 @@ def _settle(db: Session, shift: Shift, at: datetime) -> None:
         elif a and a.status == "failed":
             item.outcome = "lab_failed"  # preparing or grading broke: not the technician's fault
         else:
+            if item.outcome == "resolved" and _still_broken(db, item):
+                _cancel(item, followups.CANCEL_BROKEN, at)
             db.flush()
             scoring.score_item(item)
     if shift.status == "grading" and not waiting:
@@ -446,7 +600,9 @@ def _open_item(db: Session, shift_id: int, item_id: int) -> WorkItem:
 def accept(db: Session, shift_id: int, item_id: int) -> None:
     """Picks up a chat or acknowledges an alert."""
     item, at = _open_item(db, shift_id, item_id), clock()
-    if item.status == "ringing":
+    if item.status == "ringing" and item.kind == "server":
+        item.status, item.next_nudge_at = "customer_reply", at + _chase_after(item)
+    elif item.status == "ringing":
         item.status, item.next_nudge_at = "active", at + CHAT_SILENCE * _patience(item)
         keep(item, silent=0)
     elif item.status == "firing":
@@ -458,7 +614,12 @@ def accept(db: Session, shift_id: int, item_id: int) -> None:
     db.commit()
 
 
-def reply(db: Session, shift_id: int, item_id: int, body: str, internal: bool = False) -> None:
+def _attach(item: WorkItem, output: str, at: datetime) -> None:
+    if output.strip() and item.kind in ("steps", "server"):
+        say(item, "proof", output.strip()[:4000], at)
+
+
+def reply(db: Session, shift_id: int, item_id: int, body: str, internal: bool = False, output: str = "") -> None:
     item, at = _open_item(db, shift_id, item_id), clock()
     if internal or item.kind == "alert":
         if item.kind in ("chat", "owner"):
@@ -471,9 +632,13 @@ def reply(db: Session, shift_id: int, item_id: int, body: str, internal: bool = 
     elif item.kind == "owner":
         (_escalation_step if item.state.get("by_tech") else _owner_reply)(item.shift, item, body, at)
     else:
-        if len(body.split()) < 3:
+        if item.status == "ringing":
+            raise HTTPException(409, "accept the chat first")
+        if len(body.split()) < 3 and not is_chat(item):
             raise HTTPException(422, "write a real update for the client")
         say(item, "staff", body, at)
+        db.flush()  # the attachment comes after the message
+        _attach(item, output, at)
         minutes = promised_minutes(body)
         _answered(item, at, minutes, cap=20)
         item.status = "answered"
@@ -489,7 +654,7 @@ def _answered(item: WorkItem, at: datetime, minutes: int | None, cap: int) -> No
     holds = item.state.get("holds", 0) + (minutes is not None)
     minutes = min(minutes, cap) if minutes and holds <= 3 else None  # a client waits on request three times, not forever
     keep(item, promise=minutes, holds=holds, silent=0)
-    usual = CHAT_SILENCE * _patience(item) if item.kind == "chat" else _chase_after(item)
+    usual = _chase_after(item)
     item.next_nudge_at = at + (timedelta(minutes=minutes) if minutes else usual)
 
 
@@ -502,7 +667,10 @@ def _chat_reply(item: WorkItem, body: str, at: datetime) -> None:
     answer = chat_engine.reply(item.content, state, body, item.first_reply_at, at, hold=minutes is not None)
     item.state = state
     _answered(item, at, minutes, cap=8)
+    new = _judge_style(item, body, at)
     say(item, "customer", answer, at)
+    if new and state["status"] == "active":
+        say(item, "customer", random.choice(followups.STYLE[next(iter(new))]), at)
     if state["status"] == "completed":
         close(item, "resolved", at)
     elif state["status"] == "abandoned":
@@ -529,7 +697,7 @@ def escalate(db: Session, shift_id: int, item_id: int, category: str, body: str)
     db.commit()
 
 
-def resolve(db: Session, shift_id: int, item_id: int, body: str) -> None:
+def resolve(db: Session, shift_id: int, item_id: int, body: str, output: str = "") -> None:
     """Finishes an item: a ticket with the solution (the client may still ask back), an alert with a note, a chat as it stands."""
     item, at = _open_item(db, shift_id, item_id), clock()
     attempt_id = None
@@ -547,12 +715,21 @@ def resolve(db: Session, shift_id: int, item_id: int, body: str) -> None:
             if not a or a.status in ("queued", "provisioning"):
                 raise HTTPException(409, "open the server and repair it before closing")
             attempt_id = a.id if a.status == "ready" else None
+        if item.status == "ringing":
+            raise HTTPException(409, "accept the chat first")
         say(item, "note" if item.kind == "alert" else "staff", body, at)
-        if item.kind != "alert" and (item.state.get("rounds") or any(map(dialogue.is_open, item.state.get("asks", [])))):
-            db.flush()  # the message gets its id
+        message = item.messages[-1]
+        db.flush()  # the message gets its id, and the attachment comes after it
+        _attach(item, output, at)
+        if item.kind == "steps" and dialogue.missing(item) and not item.state.get("premature"):  # a guess: the client gave no details yet
+            _answered(item, at, None, cap=20)
+            keep(item, premature=True, say_next=followups.INFO_MISSING, client_at=_soon(item, at))
+            item.status = "answered"
+            _judge_style(item, body, at)
+        elif item.kind != "alert" and (item.state.get("rounds") or dialogue.style_faults(item, body) or (proof.needed(item) and not proof.given(item)) or any(map(dialogue.is_open, item.state.get("asks", [])))):
             _answered(item, at, None, cap=20)
             item.status = "answered"
-            keep(item, solution_id=item.state.get("solution_id") or item.messages[-1].id, solved_at=at.isoformat())
+            keep(item, solution_id=item.state.get("solution_id") or message.id, solved_at=at.isoformat())
             _expect_client(item, at, body, holding=False)
         else:
             item.first_reply_at = item.first_reply_at or at
@@ -572,6 +749,8 @@ def open_server(db: Session, shift_id: int, item_id: int) -> None:
         raise HTTPException(409, "the server was already opened")
     if item.status == "firing":
         raise HTTPException(409, "acknowledge the alert first")
+    if item.status == "ringing":
+        raise HTTPException(409, "accept the chat first")
     allowed = item.shift.config["servers_at_once"]
     running = db.scalars(select(TrainingAttempt).where(TrainingAttempt.user_id == item.shift.user_id,
                                                        TrainingAttempt.status.in_((*ACTIVE, "queued")))).all()
@@ -591,6 +770,15 @@ def open_server(db: Session, shift_id: int, item_id: int) -> None:
     keep(item, lab_requested=at.isoformat())
     db.commit()
     scheduler.kick()
+
+
+def record_typing(db: Session, item_id: int, chars: int, ms: int) -> None:
+    db.expire_all()
+    item = db.scalar(select(WorkItem).where(WorkItem.id == item_id))
+    shift = lock(db, item.shift_id)
+    if shift.status != "completed":  # with the last message of a shift the result is already written
+        skills.record(item, chars, ms)
+        db.commit()
 
 
 def mark_read(db: Session, shift_id: int, item_id: int) -> None:

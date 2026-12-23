@@ -22,6 +22,10 @@ ASKS = {
                  "I need you to do something for me: answer {client} on {no} now, before anything else. Tell me when you are on it."],
     "alert": ["I got a monitoring mail about {host}. What is broken there, and when will it be fixed?",
               "{host} is red on my screen. Do our customers notice it? Tell me what you know and how long it will take."],
+    "wording": ["{client} complained about your answer in {no}: it {fault}. We do not write to our clients like that. Why did you send it, and what will you do differently? "
+                "I have raised this to management as well.",
+                "I just read {no}. Your answer to {client} {fault}. That is not our support, and I have raised it to management. Explain it to me, and tell me what you change."],
+    "management_wording": ["Raymond raised a complaint about your answer to {client} in {no}, because it {fault}. Please explain in writing why this happened and what you will do so that it does not happen again."],
     "summary": ["Quick question for my meeting: how many tickets are open right now, and which one are you working on?",
                 "Give me a short status, please. How many open tickets do we have and what comes first?"],
     "wrapup": ["How did it go so far? How many tickets did you solve, and is there anything I should know?"],
@@ -29,7 +33,7 @@ ASKS = {
 OPENING = {"calm": "Hi, it's Raymond.", "normal": "Raymond here.", "tense": "Raymond here. I'm not happy with what I'm seeing today.",
            "furious": "This is Raymond, and I am really angry right now!"}
 CHECKS = {  # what a good answer contains
-    "neglected": ["ref", "reason", "plan"], "rating": ["reason", "plan"], "delay": ["reason", "plan"], "priority": ["confirm", "acted"],
+    "neglected": ["ref", "reason", "plan"], "rating": ["reason", "plan"], "wording": ["reason", "plan"], "management_wording": ["reason", "plan"], "delay": ["reason", "plan"], "priority": ["confirm", "acted"],
     "alert": ["ref", "time"], "summary": ["count", "ref"], "wrapup": ["count"],
 }
 LABELS = {"ref": "Says which ticket or server it is about", "reason": "Explains the reason", "plan": "Says what happens next", "time": "Gives a time",
@@ -37,6 +41,7 @@ LABELS = {"ref": "Says which ticket or server it is about", "reason": "Explains 
 MISSING = {"ref": "Which one exactly?", "reason": "Why did this happen?", "plan": "What are you going to do now?", "time": "How long will it take?",
            "count": "That number doesn't match what I see. How many exactly?", "confirm": "Will you do it, yes or no?"}
 NUDGES = ["Hello? I asked you something.", "I'm still waiting for your answer.", "I can see that you are online. Answer me, please."]
+FAULTS = {"robotic": "reads like it was copied from ChatGPT", "technical": "is so technical that no client understands it"}
 GIVES_UP = "Fine. If nobody answers me, we will talk about it tomorrow."
 SATISFIED = ["Good, that's what I wanted to hear. Go on.", "All right, thank you. Keep me posted.", "OK, understood. Thanks."]
 NOT_SATISFIED = "That is not good enough, but I have to go into a meeting. We will talk about it later."
@@ -49,7 +54,7 @@ WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "
 
 
 def number(i: WorkItem) -> str:
-    return f"{PREFIX[i.kind]}-{10000 + i.id}"
+    return f"{'C' if i.content.get('channel') == 'chat' else PREFIX[i.kind]}-{10000 + i.id}"
 
 
 def open_tickets(shift: Shift) -> int:
@@ -88,7 +93,10 @@ def opening(kind: str, target: WorkItem | None, mood: str, rng: random.Random, s
     values = {"late": slow[0], "all": slow[1]}
     if target:
         rating = (target.result or {}).get("rating") or {}
-        values |= {"no": number(target), "client": target.customer_name, "host": target.content.get("host", ""), "stars": rating.get("stars"), "comment": rating.get("comment")}
+        values |= {"no": number(target), "client": target.customer_name, "host": target.content.get("host", ""), "stars": rating.get("stars"), "comment": rating.get("comment"),
+                   "fault": " and ".join(FAULTS[k] for k in FAULTS if k in target.state.get("wording", {}))}
+    if kind == "management_wording":
+        return "This is the management office. " + rng.choice(ASKS[kind]).format(**values)
     return f"{OPENING[mood]} {rng.choice(ASKS[kind]).format(**values)}"
 
 

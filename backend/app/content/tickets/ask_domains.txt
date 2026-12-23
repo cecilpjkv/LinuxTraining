@@ -1,0 +1,67 @@
+# Domains and contracts: expired, suspended, locked, cancelled.
+
+## Website and mail gone overnight | DNS | easy | non_technical | agitated
+Website and mail are both gone since this morning. Please help!
+?! domain = zahnarzt-lindner.example.
+? error = I see a page with advertising, "This domain has expired".
+?! order = There was a renewal invoice in November. My card was new and I think the payment failed.
+? when = I noticed it at 7 this morning.
+? change = Nothing.
+- The domain expired because the renewal payment failed {expire*|renew* ; payment|card|invoice|failed}
+- Pay the open invoice, then we renew the domain at once {pay|payment|invoice ; renew*|domain|once}
+- Website and mail come back within a few hours, nothing is lost {hours|back|nothing is lost|return}
+
+## Domain expired two months ago | DNS | hard | basic_technical | agitated
+I want my domain back! I can't renew it in the customer area.
+?! domain = imkerei-wald.example.
+?! when = The mail says it expired on 12 October. I was in hospital for a long time.
+?! error = The button is grey and it says "Redemption period".
+? dns = whois shows "Domain Status: redemptionPeriod".
+? order = I have not paid anything yet. I will pay what is needed.
+- The domain is in the redemption period and can still be saved {redemption|still ; saved|restor*|period|recover*}
+- A restore costs an extra registry fee and has to be ordered before the period ends {restor*|fee|cost* ; fee|extra|order*|before}
+- Turn on automatic renewal so that this does not happen again {automatic*|auto-renew*|renewal}
+
+## Domain suspended | DNS | medium | non_technical | confused
+My domain is suspended, but I paid everything!
+?! domain = stoffladen-mira.example.
+?! people = The contact address is mira.old@mailbox.example, but I don't use that one any more.
+? order = The invoice from September is paid, I checked it twice.
+? error = The browser can't find the website. whois says "clientHold".
+? when = Since yesterday.
+- The domain is on hold because the contact e-mail address was never confirmed {hold|suspend* ; contact|confirm*|verif*}
+- We changed the contact address and sent a new confirmation mail {contact|address|mail ; new|changed|updated|sent}
+- Click the link in it and the domain works again within a few hours {click|link|confirm* ; hours|again|works}
+
+## Domain locked | DNS | medium | basic_technical | impatient
+I can't change anything on my domain. It is locked. Unlock it please.
+?! domain = skischule-arlberg.example.
+?! error = "Status: clientUpdateProhibited, clientTransferProhibited".
+?! change = I asked your colleague last month to protect it, because we got strange calls about it.
+? people = I am the owner, Franz Huber. You can call the number in my account.
+? when = I tried to change the nameservers today.
+- The lock is the protection you ordered last month and it blocks every change {lock|protection ; ordered|month|change*|block*}
+- We take it off for 24 hours after we confirmed your identity by phone {identity|phone|call*|confirm*|verif* ; 24|off|unlock*|remov*}
+- After your change we turn the lock on again {again|back on|on again ; lock|protection}
+
+## Cancel my hosting | Hosting | medium | non_technical | calm
+Please cancel my hosting. I don't need it any more.
+?! domain = It is the package for feinkost-berger.example.
+?! scope = Only the website. The mail address must stay! And the domain too.
+? order = Customer number 40871, the contract runs until 31 January.
+? when = As soon as possible, or at the end of the contract.
+? change = We only use Instagram now.
+- If the whole package is cancelled, the mailboxes are deleted too {mail* ; package|cancel*|delet*|too}
+- A small mail package keeps the domain and the mail address {mail|smaller|small ; package|plan|domain}
+- Download a backup of the website before 31 January {backup|download ; 31|january|before|website}
+
+## Cancelled hosting still charged | Hosting | medium | basic_technical | angry
+I cancelled and you still take my money! Explain this to me.
+?! order = Invoice 5532 from 1 December, 11.90. My customer number is 38820.
+?! when = I wrote the cancellation on 28 November.
+? domain = It was for band-nordlicht.example.
+? error = I never got an answer to my cancellation.
+? people = I sent it to info@, from band@nordlicht.example.
+- The notice period is 30 days, so the contract ends on 28 December {30|notice ; december|days|contract|period|end*}
+- We confirmed the cancellation in writing today {cancel* ; confirm*|writing|received}
+- The December invoice is right and it is the last one {last|final ; invoice|december|one}

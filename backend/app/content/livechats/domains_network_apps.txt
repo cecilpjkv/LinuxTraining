@@ -1,0 +1,171 @@
+# Domains, contracts, network tests, WordPress, Joomla and Node.js.
+
+## Expired domain | Beginner | Domain
+open: Our website is gone and there is advertising on it now!
+cause: The domain expired because the renewal invoice was not paid.
+say: domain expired | domain has expired
+fix: Pay the renewal invoice and renew the domain.
+do: renew the domain | pay the renewal invoice
+log: whois: Expiry Date was three days ago, status autoRenewPeriod.
+config: Automatic renewal is off; the reminder mails went to an old address
+page: www.floristik-ahorn.example shows "This domain has expired".
+when: Since this morning, yesterday it still worked.
+trap: Do not register a new name.
+prevent: Turn on automatic renewal and update the contact address, a long-term solution.
+scope: Website and all mail addresses.
+
+## Domain in redemption | Intermediate | Domain
+open: I forgot to pay for my domain and now I can't renew it. Please don't tell me it's lost!
+cause: The domain is in the redemption period, 40 days after it expired.
+say: redemption period | domain is in redemption
+fix: Order a restore from the registry and pay the restore fee.
+do: restore the domain | recover the domain from the registry
+log: whois: redemptionPeriod, purge date in 21 days.
+config: Automatic renewal was turned off in the account; the account itself is active
+page: The domain is reiterhof-lohe.example, the website is not found.
+when: It expired 40 days ago, I was abroad.
+trap: Do not wait until the domain is free again.
+prevent: Automatic renewal and a second contact address prevent this.
+scope: One domain, the other two are fine.
+
+## Suspended domain after a phishing report | Senior | Domain/Security
+open: You suspended our domain! We have done nothing wrong!
+cause: The registry suspended the domain because a hacked page on the website was used for phishing.
+say: used for phishing | hacked page
+fix: Isolate the website, remove the phishing page and then ask the registry to lift the suspension.
+do: remove the phishing page | isolate the website
+log: whois: serverHold. Abuse report: /wp-includes/bank/login.html collects bank passwords.
+config: WordPress with an outdated form plugin; admin logins from two foreign countries
+page: www.kochschule-lauf.example can't be found any more.
+when: The report came yesterday, the suspension today at 08:00.
+trap: Do not delete the logs.
+prevent: Patch the plugins, rotate credentials and monitor new files.
+scope: Website and mail of this domain.
+escalate: Escalate to the abuse team, only they can talk to the registry.
+
+## Transfer blocked by a lock | Beginner | Domain
+open: I want to leave and you don't let my domain go!
+cause: The transfer lock of the domain is still on.
+say: transfer lock | domain is locked
+fix: Turn off the transfer lock and send the auth code to the owner.
+do: disable the transfer lock | remove the transfer lock
+log: Registry: 2304 clientTransferProhibited.
+config: The transfer lock is on by default; the domain is older than 60 days
+page: The domain is fotostudio-lux.example.
+when: The new provider tried it yesterday.
+trap: Do not post the auth code in the chat.
+prevent: The lock protects against theft, turn it on again at the new provider as a long-term protection.
+scope: Only this domain.
+
+## Wants to cancel the hosting | Beginner | Hosting/Cancellation
+open: I want to cancel. Your service is too slow for me.
+cause: The website is slow because the page cache is off, that is why the client wants to cancel.
+say: page cache is off | cache is off
+fix: Turn on the page cache, and if the client still wants to leave, confirm the cancellation with its date.
+do: enable the page cache | turn on the page cache
+log: Time to first byte 2.9 seconds, with cache 0.2 seconds.
+config: WordPress on the small plan; the contract ends on 31 March
+page: www.hundeschule-pfote.example, every page takes about four seconds.
+when: It has been slow since the new design in autumn.
+trap: Do not delete the account now.
+prevent: Monitor the loading time after each change.
+scope: The whole website; mail is fine.
+
+## Packet loss in the evening | Senior | Network
+open: Our calls through your server break up every evening. It's terrible.
+cause: A carrier loses packets in the evening, from hop 6 to the end.
+say: carrier loses packets | packet loss at the carrier
+fix: Move the traffic to another carrier and open a case with the first one.
+do: change the traffic to another carrier | migrate the traffic to another carrier
+log: mtr: hop 1 to 5 0% loss, hop 6 carrier-x.example 22%, all hops after it 22%, last hop 22%.
+config: Two carriers are connected; the server itself has a load of 0.3
+server: voice1.praxisnetz.example, ping has 22% loss in the evening and 0% in the morning.
+when: Between 19:00 and 22:00, since Monday.
+trap: Do not reinstall the server.
+prevent: Monitor the loss on both carriers and switch automatically.
+scope: Users of three internet providers.
+escalate: Escalate to the network team, they change the route.
+
+## Ping does not answer | Beginner | Network
+open: Your server is down! Ping doesn't answer!
+cause: The firewall blocks ping, but the server and the website work.
+say: firewall blocks ping | ping is blocked
+fix: Allow ping in the firewall for the monitoring address.
+do: enable ping in the firewall | add ping to the firewall
+log: ping: 100% packet loss. curl -I: HTTP/2 200.
+config: The firewall drops ICMP; ports 80 and 443 are open
+server: web4.moebelwerk.example is running, uptime 41 days.
+when: I tested it for the first time today.
+trap: Do not reboot the server.
+prevent: Monitor the website itself and not only ping.
+scope: Only ping, the website opens.
+
+## Resolver returns an old address | Intermediate | DNS/Resolver
+open: After our move the website is old for some people and new for others.
+cause: Some resolvers still have the old address in their cache, because the TTL was one day.
+say: old address in the cache | resolvers still have the old address
+fix: Keep the old server online as a forward until the TTL is over.
+do: set a forward on the old server | configure a proxy on the old server
+log: dig @1.1.1.1: 203.0.113.70 (new). dig @dns.isp.example: 198.51.100.70 (old), TTL 51200.
+config: The A record is right; the TTL was 86400 at the time of the move
+dns: www.radwelt.example has the new address at our nameserver.
+when: We changed the A record this morning at 8.
+trap: Do not change the A record back.
+prevent: Lower the TTL one day before a move to prevent this.
+scope: Customers of two internet providers.
+
+## Joomla update stopped | Intermediate | Joomla
+open: Joomla is broken after the update. I only see an error.
+cause: The update stopped halfway because PHP reached its time limit of 30 seconds.
+say: update stopped halfway | time limit
+fix: Raise max_execution_time and run the Joomla update again.
+do: raise max_execution_time | increase the time limit
+log: PHP Fatal error: Maximum execution time of 30 seconds exceeded in administrator/components/com_joomlaupdate/restore.php.
+config: Joomla 4.4 with PHP 8.1; a backup from last night exists
+page: www.ruderclub.example shows "Class Joomla\CMS\Factory not found".
+when: I started the update at 13:00.
+trap: Do not install Joomla from zero.
+prevent: Make a backup and test updates in staging.
+scope: The whole website and the administrator area.
+
+## Node.js uses the wrong version | Intermediate | Node.js
+open: Our app doesn't start on your server. On my laptop it works!
+cause: The server runs Node 14, but the application needs Node 20.
+say: server runs node 14 | node version is too old
+fix: Select Node 20 for the application, install the modules again and restart it.
+do: select node 20 | change the node version to 20
+log: SyntaxError: Unexpected token '??='. npm WARN EBADENGINE required: node >=20, current: v14.21.3.
+config: package.json asks for node >=20; the panel has 14, 18 and 20
+page: app.vereinsplan.example shows "502 Bad Gateway".
+when: We deployed it for the first time today.
+trap: Do not remove the engines line.
+prevent: Write the version into .nvmrc, a permanent solution for each server.
+scope: Only this application.
+
+## WordPress sends no mails | Intermediate | WordPress/Mail
+open: Our WordPress doesn't send any mails, no orders, no passwords, nothing.
+cause: The website sends without login, and the server only accepts mails with SMTP login since the update.
+say: sends without login | without smtp login
+fix: Set up an SMTP plugin with the mailbox of the shop and send a test mail.
+do: configure an smtp plugin | add an smtp plugin
+log: PHP: mail() returned false; exim: rejected, authentication required for local scripts.
+config: WordPress 6.6 with WooCommerce; there is a mailbox shop@teehaus.example
+page: www.teehaus.example, the reset page says "The email could not be sent".
+when: Since the server update on Wednesday.
+trap: Do not open the server for mails without login.
+prevent: Use the SMTP plugin on all websites, a permanent solution.
+scope: Only mails from the website; Outlook works.
+
+## WordPress in maintenance mode | Beginner | WordPress
+open: My website says that it is under maintenance, but I'm not doing anything!
+cause: An update was interrupted and the file .maintenance is still there.
+say: file .maintenance is still there | update was interrupted
+fix: Delete the file .maintenance and run the update again.
+do: remove the .maintenance file | clear the .maintenance file
+log: The file .maintenance in the website folder is from 11:42.
+config: WordPress 6.5; one plugin update is not finished
+page: www.schmuck-vera.example shows "Briefly unavailable for scheduled maintenance. Check back in a minute."
+when: I updated plugins at 11:40 and closed the browser.
+trap: Do not reinstall WordPress.
+prevent: Keep the window open until updates are finished, that will prevent this.
+scope: The whole website.

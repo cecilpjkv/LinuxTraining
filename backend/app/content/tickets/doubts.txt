@@ -1,0 +1,91 @@
+# Doubts: clients who want to understand something before they decide.
+
+##? VPS or dedicated server | Hosting | easy | non_technical | non_technical, calm
+We don't know whether we need a VPS or a dedicated server for our shop with 2,000 visitors a day.
+- A VPS is enough for 2,000 visitors a day {vps ; enough|2,000|visitors|sufficient}
+- A VPS can get more memory and CPU at any time without moving {more memory|cpu|grow*|upgrad*|any time}
+- A dedicated server makes sense for constant high load or special hardware {dedicated ; high load|constant|hardware}
+
+##? Is it safe to delete /tmp files | Linux | easy | basic_technical | confused
+Can I delete everything in /tmp? It has 12 GB.
+- Do not delete everything at once, running programs keep sockets and files there {running|socket* ; not|program*|files}
+- Files that nobody used for some days can go, find /tmp -atime +7 lists them {find|atime|days|old}
+- systemd-tmpfiles does this automatically {tmpfiles|automatic*}
+
+##? Difference between restart and reload | Linux | easy | basic_technical | calm
+Your colleague said "reload nginx, don't restart". What is the difference?
+- Reload reads the new configuration without cutting connections {reload* ; configuration|connection*|without}
+- Restart stops the service for a moment {restart* ; stop*|moment|interrupt*}
+- With an error in the configuration a reload keeps the old one running {error ; old|keep*|running}
+
+##? Do we need AlmaLinux or Ubuntu | Linux | easy | technical | normal
+We are setting up a new server. Should we take AlmaLinux or Ubuntu?
+- Both are stable and supported for many years {both ; stable|support*|years}
+- AlmaLinux fits when you use cPanel or software made for Red Hat {almalinux ; cpanel|red hat|rhel}
+- Take the system your team knows best {team|know*}
+
+##? Why does load 8 not mean overload | Linux | medium | technical | technical
+Your monitoring shows load 8 on our server. Is that bad? The site feels fast.
+- Load must be compared with the number of CPU cores, your server has 16 {core* ; 16|compar*|number}
+- Load 8 on 16 cores means about half used {half|50}
+- It gets critical when the load stays over 16 for a long time {over 16|above 16|long time|stays}
+
+##? Do snapshots replace backups | Hosting | easy | basic_technical | normal
+We take a snapshot of our VM every week. Do we still need backups?
+- Yes, snapshots are on the same storage as the VM, so both can be lost together {same storage|same|together|lost}
+- Snapshots are good before updates, for a quick way back {before update*|quick|way back|go back}
+- Backups should be kept in another place and for longer {another|other place|different|longer}
+
+##? Is RAID a backup | Linux | easy | basic_technical | confused
+Our server has RAID 1. So our data is safe and we can cancel the backup, right?
+- No, RAID only protects against a broken disk {raid ; disk|broken|fail*}
+- A deleted file or a virus is on both disks at once {delet*|virus|ransomware ; both|once|disks}
+- Please keep the backup {keep ; backup}
+
+##? What happens when a server is upgraded to a new major version | Linux | medium | technical | confused
+Our AlmaLinux 8 server still works. Why should we move to 9 and what can go wrong?
+- AlmaLinux 8 gets security updates until 2029, so there is no hurry {2029|security update*|no hurry}
+- Newer PHP, OpenSSL and Python versions are the main advantage and the main risk {php|openssl|python ; version*|risk|new*}
+- We suggest a new server beside the old one instead of an upgrade in place {new server|beside|side by side|parallel}
+
+##? Can we use root for our app | Security | easy | technical | impatient
+Our developer says the app must run as root because of port 443. Is that a problem?
+- Yes, a hole in the app would give an attacker the whole server {attacker|whole server|hole|risk|security}
+- Put nginx in front and let the app listen on a port above 1024 {nginx|proxy|1024}
+- Or give only the right cap_net_bind_service {cap_net_bind_service|capabilit*|setcap}
+
+##? Why do you block port 25 | Email | easy | technical | impatient
+Our app can't send mails directly, port 25 is blocked. Why, and what should we do?
+- Port 25 is blocked on new servers to stop spam {25 ; spam|block*}
+- Use port 587 with an SMTP login {587 ; smtp|login|submission}
+- We open port 25 on request after a short check {request|check|open*}
+
+##? How long do DNS changes take | DNS | easy | non_technical | non_technical, impatient
+I changed the IP address of our domain an hour ago. Some people see the new site and some the old one. Did I make a mistake?
+- No mistake, other providers keep the old answer until the TTL is over {ttl|keep*|cache* ; old|provider*|no mistake|until}
+- Your TTL is 4 hours, so by this evening everybody sees the new site {4 hours|evening|everybody|everyone}
+- Lower the TTL one day before the next change {lower|before|next}
+
+##? Is our server affected by a new vulnerability | Security | medium | technical | agitated
+We read about a serious OpenSSH hole in the news. Are we affected?
+- Your server had an affected version until this morning {affected ; version|server|morning}
+- The fixed package was installed at 8:15 and sshd was restarted {fix*|patch*|updat* ; install*|package|sshd|restart*}
+- The logs show no sign that somebody used the hole {log* ; no sign|nothing|no}
+
+##? What does managed include | Hosting | easy | non_technical | calm
+What exactly do you do for us when our server is "managed"?
+- We install updates, watch the server day and night and check the backups {update* ; monitor*|watch*|backup*}
+- Errors in your own application are not included, but we help to find them {application|own ; not included|not part|help}
+- Bigger changes are planned with you first {plan* ; change*|with you}
+
+##? Is it normal that bots fill the log | Web Server | easy | basic_technical | confused
+Our access log is full of requests for wp-login.php, but we don't even have WordPress. Are we hacked?
+- No, bots try this on every website {bot* ; every|all|normal|no}
+- The server answers with 404, so nothing was found {404}
+- Fail2ban blocks addresses that try it too often {fail2ban|block*}
+
+##? Which RAID for a database | Linux | hard | highly_technical | technical
+We are planning a database server with 6 NVMe disks. RAID 5 or RAID 10?
+- RAID 10, because RAID 5 has to read and write parity for small writes {raid 10|10 ; parity|write*}
+- You get half of the capacity, which is three disks {half|three|capacity}
+- A rebuild is faster and puts less load on the other disks {rebuild ; fast*|less|load}

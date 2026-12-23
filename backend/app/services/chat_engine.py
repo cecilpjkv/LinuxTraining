@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timedelta
 
 from . import chat_rules as R
+from . import written
 
 
 def new_state(facts: dict) -> dict:
@@ -55,9 +56,29 @@ def pressure(facts: dict, state: dict, started: datetime, now: datetime) -> tupl
     return stage, {"irrelevant": irrelevant, "repeats": repeats, "no_progress": no_progress}
 
 
+def _wanted(low: str, facts: dict, state: dict) -> tuple[str, dict] | None:
+    """A question that names DNS records or mail addresses gets that card, not one that only mentions the word."""
+    if "?" not in low and not re.search(r"\b(?:please|send|show|tell|need)\b", low):
+        return None
+    for key in ("dns", "mail"):
+        card = facts.get("evidence", {}).get(key)
+        if card and key not in state["asked"] and any(re.search(rf"\b{re.escape(t.lower())}s?\b", low) for t in card["triggers"]):
+            return key, card
+    return None
+
+
+def _trapped(low: str, traps: list[str]) -> bool:
+    """The text proposes what must not be done: its verb (or another word for it) and most of the other words."""
+    for t in traps:
+        verb = t.split()[0]
+        if any(v in low for v in R.VERB_SYNONYMS.get(verb, [verb])) and R.term_group_matches(low, [t]):
+            return True
+    return False
+
+
 def _dangerous(text: str, low: str, facts: dict) -> bool:
     title, category = facts.get("scenario_title", "").lower(), facts.get("scenario_category", "").lower()
-    bad = bool(R.UNSAFE.search(text)) or R.term_group_matches(low, facts.get("trap_terms", []))
+    bad = bool(R.UNSAFE.search(text)) or _trapped(low, facts.get("trap_terms", []))
     if "malware" in title or "reinfection" in facts.get("root_cause", "").lower():
         bad = bad or ("restore" in low and ("backup" in low or "yesterday" in low))
     if "billing" in category or "suspension" in title:
@@ -67,6 +88,25 @@ def _dangerous(text: str, low: str, facts: dict) -> bool:
     if "email" in category or "email" in title:
         bad = bad or bool(re.search(r"\+all\b|remove.{0,20}dmarc|disable.{0,20}(spf|dkim|dmarc)", low))
     return bad
+
+
+_COMMON = set("this that these those with from have has had been were was will would should could than then them they their there which when what "
+              "where into onto over only also still because after before again since does done make made more most some such very your".split())
+
+
+def _tells(text: str, sentence: str) -> bool:
+    """The text says what `sentence` says, in other words or another order: most of its content words are there."""
+    words = lambda t: {written.stem(w) for w in re.findall(r"[a-z0-9]{3,}", t.lower()) if w not in _COMMON and w not in R.STOP_ACTION_WORDS}
+    wanted = words(sentence)
+    return len(wanted) >= 3 and len(wanted & words(text)) >= 0.7 * len(wanted)
+
+
+def _names_cause(text: str, facts: dict) -> bool:
+    return R.diagnosis_assertion_matches(text, facts) or ("?" not in text and _tells(text, facts.get("root_cause", "")))
+
+
+def _names_fix(text: str, facts: dict) -> bool:
+    return R.correct_action_matches(text, facts) or _tells(text, facts.get("correct_technical_resolution", ""))
 
 
 _TECH_WORDS = re.compile(r"\b(php-fpm|worker pool|processlist|innodb|iowait|inode|selinux|modsecurity audit|systemctl|journalctl|authorized_keys|dnssec|dmarc alignment)\b")
@@ -81,15 +121,17 @@ def reply(facts: dict, state: dict, text: str, started: datetime, now: datetime,
     previous = [m["text"] for m in state["sent"]]
     state["sent"].append({"text": text, "at": now.isoformat()})
     statement = "?" not in text and not R.ACTION_QUESTION.search(text)
-    question = None if hold and statement else R.matching_question(text, facts)  # "give me 5 minutes to check the logs" asks nothing
+    question = None if hold and statement else _wanted(low, facts, state) or R.matching_question(text, facts)  # "give me 5 minutes to check the logs" asks nothing
     persona = facts.get("persona", "").lower()
     clarify = bool(question and ("non-technical" in persona or "confused" in persona) and _TECH_WORDS.search(low))
     if clarify:
         question = None
-    root_before = any(R.diagnosis_assertion_matches(t, facts) for t in previous)
-    root_now = R.diagnosis_assertion_matches(text, facts)
+    root_before = any(_names_cause(t, facts) for t in previous)
+    root_now = _names_cause(text, facts)
+    if question and "?" not in text and (root_now or (root_before and _names_fix(text, facts))):
+        question = None  # "The disk is full, I will free space and check the tables" tells the result, it asks nothing
     action_before = _has(state, "action_attempt", "resolution")
-    action_now = statement and R.correct_action_matches(text, facts)
+    action_now = statement and _names_fix(text, facts)
     status_update = bool(R.STATUS_UPDATE.search(text)) or hold
     dangerous = _dangerous(text, low, facts)
 

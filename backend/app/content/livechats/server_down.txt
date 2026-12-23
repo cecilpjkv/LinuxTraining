@@ -1,0 +1,199 @@
+# Live chats: the server or a main service is down.
+
+## Server froze without memory | Beginner | Outage
+open: Our server is down! Nothing works, please hurry.
+cause: The server ran out of memory and froze.
+say: ran out of memory | out of memory
+fix: Start it through the console, stop the process that needs too much memory and check all services.
+do: start the server through the console | stop the java process
+log: The console shows: Out of memory: Killed process 2210 (java).
+config: The server has 4 GB memory and no swap; java may use 6 GB.
+when: Ping stopped at 10:41 today.
+trap: Do not reinstall the server.
+prevent: Limit java's memory and monitor the memory use.
+scope: Website, mail and SSH are down.
+
+## httpd fails after update | Intermediate | Outage
+open: All our websites are offline since the update this morning!
+cause: The update brought a second Listen 443 line, so httpd can't start.
+say: listen 443 twice | second listen line
+fix: Remove the duplicate line, test the configuration and start httpd.
+do: remove the duplicate listen line | remove the second listen line
+log: (98)Address already in use: AH00072: make_sock: could not bind to address [::]:443.
+config: ssl.conf and custom.conf both contain Listen 443; nothing else uses the port.
+when: dnf update ran at 06:30.
+trap: Do not reinstall httpd.
+prevent: Run apachectl configtest after every update and monitor the sites.
+scope: All 12 websites are affected.
+
+## Database down with a full disk | Intermediate | Outage
+open: Our shop only shows "Error establishing a database connection". We are losing money!
+cause: The disk is full and MariaDB can't write.
+say: disk is full | full disk
+fix: Free space safely, start MariaDB and check the tables.
+do: free space on the disk | remove old backups from the disk
+log: mysqld: Disk is full writing './shop/orders.MYD' (Errcode: 28).
+config: /var/lib/mysql is on /; /root contains 60 GB of old dumps.
+when: The disk was full at 13:02.
+trap: Do not delete files in /var/lib/mysql.
+prevent: Move dumps to another disk and monitor the space.
+scope: The shop and the blog use this database.
+
+## Wrong gateway after the move | Senior | Outage
+open: You moved our server and now it's unreachable. We've been offline for an hour!
+cause: The server still has the gateway of the old data center.
+say: old gateway | gateway of the old data center
+fix: Set the new address and gateway through the console.
+do: set the new gateway | correct the gateway
+log: ip route: default via 192.0.2.1; the new network is 198.51.100.0/24.
+config: The network cable has a link; the address is still 192.0.2.20.
+when: The move ended at 05:00.
+trap: Do not move the server back.
+prevent: Check the network settings before a move, a checklist will prevent this.
+scope: Only this server, the others that moved are online.
+escalate: Escalate to the infrastructure team if the console does not work.
+
+## Traffic peak during a campaign | Intermediate | Outage
+open: Our campaign started and the website is dead. Do something!
+cause: All PHP processes are busy because no page is cached.
+say: no page cache | php processes are busy
+fix: Turn on the page cache for visitors who are not logged in.
+do: turn on the page cache | enable the page cache
+log: 1,900 requests per second for the home page; PHP-FPM reached max_children 40.
+config: The cache is turned off for tests; the CPU is at 100%.
+when: The mail to 80,000 customers went out at 12:00.
+trap: Do not block all visitors.
+prevent: Do a load test before campaigns and monitor the peak.
+scope: The whole website is affected.
+
+## DDoS on a small server | Senior | Outage/Security
+open: Our site doesn't open, and the graphs show crazy traffic since 20 minutes.
+cause: A DDoS attack with UDP packets fills the network line.
+say: ddos attack | udp flood
+fix: Send the traffic through the DDoS filter and watch it.
+do: enable the ddos filter | turn on the filter
+log: 6 Gbit/s incoming UDP from 14,000 addresses to port 53.
+config: The line has 1 Gbit/s; no DNS server runs here.
+when: It started at 20:14.
+trap: Do not pay anybody who writes to you.
+prevent: Keep the filter on permanently and monitor the traffic.
+scope: All services on this address are affected.
+escalate: Escalate to the infrastructure team, they switch the filter.
+
+## App not started at boot | Beginner | Outage
+open: Our booking app is offline since the maintenance last night.
+cause: The app service is not enabled, so it did not start after the reboot.
+say: service is not enabled | not enabled at boot
+fix: Start the service and enable it.
+do: enable the service | start and enable the booking service
+log: systemctl status booking: inactive (dead); disabled.
+config: The unit file is fine; the server was rebooted at 02:00.
+when: It has been offline since 02:00.
+trap: Do not reinstall the app.
+prevent: Check after each maintenance that services are enabled, and monitor the app.
+scope: Only the booking app is down.
+
+## Expired certificate stops the API | Intermediate | Outage
+open: Our mobile app stopped working for all users this morning.
+cause: The certificate of the API expired today.
+say: certificate expired | expired certificate
+fix: Renew the certificate and reload the web server.
+do: renew the certificate | renew the api certificate
+log: curl: (60) SSL certificate problem: certificate has expired.
+config: The certificate was installed by hand; nothing renews it.
+when: It expired today at 00:00 UTC.
+trap: Do not turn off the certificate check in the app.
+prevent: Use automatic renewal and monitor the expiry date.
+scope: All users of the app are affected, the website is fine.
+
+## One backend is dead | Senior | Outage
+open: Half of our customers get a 502, others don't. It's chaos here.
+cause: One of two web servers is down and the health check does not notice it.
+say: one web server is down | health check does not notice
+fix: Take web2 out of the load balancer and repair the health check.
+do: remove web2 from the load balancer | repair the health check
+log: haproxy: web2 shows "no check"; web2 refuses connections on port 80.
+config: web1 has the option check, web2 does not; both have the same weight.
+when: web2 failed at 08:50.
+trap: Do not reboot the load balancer.
+prevent: Use a health check for every server and monitor it.
+scope: About half of the requests fail.
+
+## Office blocked by fail2ban | Beginner | Outage
+open: The server is down again, nobody in the office can open anything!
+cause: The server is online, fail2ban blocked the office address.
+say: fail2ban blocked the office | office address is blocked
+fix: Remove the ban and correct the wrong password on the device.
+do: remove the ban | remove the office address from fail2ban
+log: fail2ban: NOTICE [sshd] Ban 198.51.100.7.
+config: The ban time is one hour; the website opens on a phone without WLAN.
+when: The ban was set at 09:25.
+trap: Do not uninstall fail2ban.
+prevent: Put the office on the ignore list, that will prevent this.
+scope: Only the office, all other visitors are fine.
+
+## Nameserver refuses to start | Senior | Outage/DNS
+open: None of our 30 domains can be opened. We changed only one DNS entry!
+cause: The changed zone file has a syntax error and named does not start.
+say: syntax error in the zone | zone file has an error
+fix: Correct the zone file, check it and start named.
+do: correct the zone file | fix the zone file
+log: named: zone shop.example/IN: loading from master file failed: unexpected end of line.
+config: named is the only nameserver; the line of the MX record has no host name.
+when: The entry was changed at 15:20.
+trap: Do not delete the zones.
+prevent: Use named-checkzone before each reload and add a second nameserver to prevent this.
+scope: All domains on this nameserver are affected.
+
+## Node failure takes VMs down | Senior | Outage
+open: Four of our VMs went offline at the same moment. What happened?
+cause: The host node failed because of a memory error.
+say: host node failed | memory error on the host
+fix: Start the VMs on another node and check them.
+do: start the vms on another node | migrate the vms
+log: node07: Machine Check Exception, uncorrectable ECC error at 14:02.
+config: All four VMs ran on node07; their disks are on shared storage.
+when: 14:02 today.
+trap: Do not start a VM on two nodes.
+prevent: Spread the VMs over two nodes and monitor memory errors.
+scope: Only VMs on node07 are affected.
+escalate: Escalate to the infrastructure team, the node needs new memory.
+
+## Release broke the website | Intermediate | Outage
+open: After our release the website shows only a blank page.
+cause: The release has no vendor folder because composer install was skipped.
+say: composer install was skipped | vendor folder is missing
+fix: Switch back to the last release, then run composer install.
+do: switch back to the last release | run composer install
+log: PHP Fatal error: require(vendor/autoload.php): Failed to open stream.
+config: The link current points to release 41; release 40 is still there.
+when: The release was 15 minutes ago.
+trap: Do not edit files in the live release.
+prevent: Test releases in staging first.
+scope: The whole website is blank.
+
+## Mail server full | Beginner | Outage
+open: We get no mails since this morning, and customers are calling us.
+cause: The disk with the mailboxes is full.
+say: mailbox disk is full | disk is full
+fix: Enlarge the disk, then check that waiting mails are delivered.
+do: extend the disk | free space on the mail disk
+log: dovecot: No space left on device; postfix: queue file write error.
+config: /var/vmail has 200 GB and is at 100%.
+when: Since 06:45 today.
+trap: Do not delete mailboxes.
+prevent: Set quotas and monitor the disk.
+scope: All 45 mailboxes are affected.
+
+## Emergency mode after fstab edit | Intermediate | Outage
+open: The server doesn't come back after the reboot. The console says "emergency mode".
+cause: A wrong UUID in /etc/fstab stops the boot.
+say: wrong uuid in fstab | fstab entry is wrong
+fix: Correct the line in the console and continue the boot.
+do: correct the fstab line | fix the uuid in fstab
+log: Timed out waiting for device dev-disk-by-uuid-77ab; Dependency failed for /data.
+config: The fstab line for /data was added yesterday; the disk is there with another UUID.
+when: Since the reboot 25 minutes ago.
+trap: Do not format the disk.
+prevent: Run mount -a after each change and use nofail to prevent this.
+scope: The whole server is offline.

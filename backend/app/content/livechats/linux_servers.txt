@@ -1,0 +1,393 @@
+# Live chats about Linux servers. The format is explained in ../library.py.
+
+## Deleted log still uses space | Intermediate | Linux
+open: Our disk is 100% full although I deleted the big log file an hour ago.
+cause: A running process still holds the deleted log file open, so the space is not released.
+say: deleted file still open | process holds the deleted file
+fix: Find the process with lsof +L1 and restart only that service.
+do: restart the service that holds the file | restart rsyslog
+log: lsof +L1 shows rsyslogd with /var/log/messages (deleted), 31 GB.
+config: rsyslog is running since 90 days; / has 50 GB.
+when: The file was deleted at 09:10 today, the disk was full since last night.
+trap: Do not delete more files at random.
+prevent: Rotate the log by size with logrotate and monitor the disk.
+scope: Only this server is affected, all services on it fail to write.
+
+## Inodes used up by sessions | Senior | Linux
+open: PHP says "No space left on device" but we have 40% free space.
+cause: Millions of old session files used all inodes of the filesystem.
+say: inodes used up by session files | inodes exhausted sessions
+fix: Remove expired session files in small steps and repair the cleanup job.
+do: remove old session files | clear expired sessions
+log: df -i shows IUse 100% on /; /var/lib/php/session holds 4.1 million files.
+config: The session cleanup timer is disabled; PHP 8.1 stores sessions in files.
+when: The timer was turned off during the PHP update three weeks ago.
+trap: Do not delete the whole /var directory.
+prevent: Enable the cleanup timer again and monitor inodes.
+scope: All five sites on the server show the error.
+
+## Slow server because of swap | Intermediate | Linux
+open: Our server has become extremely slow since this afternoon, even SSH takes a minute.
+cause: A report job used all memory and the server is swapping.
+say: report job uses all memory | memory exhausted swapping
+fix: Stop the report job in a controlled way and limit its memory.
+do: stop the report job | limit the memory of the report job
+log: vmstat shows high si and so values; report.py uses 13 GB of memory.
+config: The server has 16 GB memory and 4 GB swap; the job has no memory limit.
+when: The report started at 14:00 with a year of data, usually it is a month.
+trap: Do not kill all processes or turn off swap now.
+prevent: Give the job a MemoryMax limit and monitor swap use.
+scope: The website and SSH on this server are slow, other servers are fine.
+
+## Cron job works by hand only | Beginner | Linux
+open: My backup script works when I start it myself, but the cron job does nothing.
+cause: cron uses a short PATH and does not find the program aws.
+say: cron path does not find | path of cron
+fix: Use the full path of the program in the script and test the job.
+do: use the full path in the script | set the path in the crontab
+log: The cron mail says: backup.sh: line 8: aws: command not found.
+config: The crontab belongs to root; aws is installed in /usr/local/bin.
+when: The job was created last Friday and has never worked.
+trap: Do not run the job every minute.
+prevent: Write the output to a log and monitor whether a backup exists.
+scope: Only this one job fails, other cron jobs run.
+
+## SSH refuses the key | Beginner | SSH/Access
+open: I can't log in any more, SSH says "Permission denied (publickey)".
+cause: The home directory is writable for the group, so sshd ignores the key.
+say: home directory writable | wrong permissions on home
+fix: Set the home directory to 755 and .ssh to 700.
+do: correct the permissions of the home directory | set the home directory to 755
+log: sshd: Authentication refused: bad ownership or modes for directory /home/anna.
+config: StrictModes is yes; /home/anna has mode 775.
+when: A colleague changed permissions yesterday so that a script could read the files.
+trap: Do not disable StrictModes or send your private key.
+prevent: Give the script its own group and document it, that prevents this.
+scope: Only the user anna is affected.
+
+## Service does not start after edit | Beginner | Linux
+open: Our app service doesn't start any more, systemctl only says failed.
+cause: The unit file has a typo in the path of ExecStart.
+say: typo in the unit file | wrong path execstart
+fix: Correct the path, run daemon-reload and start the service.
+do: correct the path in the unit file | fix the unit file
+log: journalctl: Failed at step EXEC spawning /opt/ap/run.sh: No such file or directory.
+config: ExecStart=/opt/ap/run.sh; the program is in /opt/app/run.sh.
+when: The unit file was edited 20 minutes ago to add a memory limit.
+trap: Do not reinstall the application.
+prevent: Check changes with systemd-analyze verify, and keep the file in git to prevent this.
+scope: Only this service is affected.
+
+## Firewall rule lost at reboot | Beginner | Network/Firewall
+open: Our customers can't reach port 8443 since the reboot this morning.
+cause: The port was opened only at runtime and the rule was lost at the reboot.
+say: rule was not permanent | rule lost reboot
+fix: Add the port permanently and reload the firewall.
+do: add the port permanently | open the port permanently
+log: firewall-cmd --list-ports shows only 80/tcp and 443/tcp.
+config: firewalld is active; the app listens on 0.0.0.0:8443.
+when: It worked until the reboot at 06:00, the port was opened two weeks ago.
+trap: Do not stop the firewall.
+prevent: Keep firewall rules in the configuration management and monitor the port.
+scope: Everybody outside is affected, locally the app answers.
+
+## High load by overlapping cron | Intermediate | Linux
+open: The load on our server is over 40 and climbing. I'm getting nervous.
+cause: A cleanup job starts every minute and the old runs have not finished.
+say: cron runs overlap | cleanup job runs pile up
+fix: Stop the old runs, add a lock with flock and run the job hourly.
+do: add a lock to the cron job | stop the old runs
+log: ps shows 57 running copies of /opt/cleanup.sh, each with a find process.
+config: The crontab line is * * * * * /opt/cleanup.sh; there is no lock.
+when: The number of files grew since the import on Monday.
+trap: Do not reboot the machine before we know the reason.
+prevent: Use flock and monitor how long the job takes.
+scope: All services on this server are slow.
+
+## Disk errors in the log | Senior | Storage
+open: Our server is sometimes frozen for a minute. Today it happened four times.
+cause: The disk sdb is failing and the system waits for its read retries.
+say: disk sdb is failing | failing disk read errors
+fix: Verify the backup, mark the disk as failed in the RAID and replace it.
+do: replace the disk sdb | replace the failing disk
+log: kernel: blk_update_request: I/O error, dev sdb, sector 88120; SMART shows 214 pending sectors.
+config: /dev/md0 is RAID 1 with sda and sdb, both active; the last backup is from tonight.
+when: The first error appeared on Sunday, today there are many.
+trap: Do not run fsck on the mounted filesystem.
+prevent: Monitor SMART values and replace disks early.
+scope: All services pause at the same time.
+escalate: Escalate to the data center team, the disk has to be changed by hand.
+
+## Clock drift breaks login codes | Beginner | Linux
+open: None of our two-factor codes work since this morning, nobody can log in.
+cause: The time service chronyd stopped and the clock is wrong by four minutes.
+say: clock is wrong | chronyd stopped
+fix: Start chronyd and correct the time.
+do: start chronyd | correct the time with chrony
+log: chronyc tracking: 506 Cannot talk to daemon; date is 4 minutes behind.
+config: chronyd is disabled; the timezone is right.
+when: The server was cloned last night.
+trap: Do not turn off two-factor login.
+prevent: Enable chronyd at boot and monitor the time difference.
+scope: All users with codes are affected.
+
+## Second gateway breaks routing | Senior | Network/Firewall
+open: The server has no internet since we added a second network card.
+cause: The second network card brought its own default gateway, so packets leave the wrong way.
+say: second default gateway | two default routes
+fix: Remove the gateway from the second connection and test the routes.
+do: remove the second gateway | remove the default route of the second card
+log: ip route shows two default routes, one via 10.9.0.1 dev eth1 with a lower metric.
+config: eth0 has the public address; eth1 is for the backup network only.
+when: The card was added today at 11:30, the problem started then.
+trap: Do not delete all routes.
+prevent: Set never-default for internal networks and document it to prevent this.
+scope: Outgoing traffic fails, the local network works.
+
+## DNS lookups are slow | Intermediate | Network/Firewall
+open: Every request from our app to other services takes five seconds longer.
+cause: The first nameserver in resolv.conf is dead and each lookup waits for the timeout.
+say: first nameserver is dead | nameserver does not answer
+fix: Replace the dead nameserver and test a lookup.
+do: replace the dead nameserver | remove the dead nameserver
+log: dig @10.0.0.2 says connection timed out; dig @1.1.1.1 answers in 12 ms.
+config: resolv.conf lists 10.0.0.2 first and 1.1.1.1 second.
+when: The old DNS server was switched off on Wednesday.
+trap: Do not enter IP addresses into the app.
+prevent: Monitor both nameservers.
+scope: All programs on this server are slow with names, IP addresses are fast.
+
+## Docker port not reachable | Beginner | Docker
+open: Our container is running but nobody can open it in the browser.
+cause: The container was started without publishing its port.
+say: port is not published | port was not published
+fix: Start the container again with the port published.
+do: publish the port | start the container with the port published
+log: docker ps shows 8080/tcp without 0.0.0.0:8080->8080.
+config: The image is unchanged; the compose file is not used.
+when: A colleague started the container again by hand this morning.
+trap: Do not delete the volume.
+prevent: Use docker compose for every start, that prevents this.
+scope: Nobody can open the page, inside the container it works.
+
+## Docker logs fill the disk | Intermediate | Docker
+open: Our Docker host has no free space left and new containers fail to start.
+cause: One container writes unlimited debug logs in JSON format.
+say: container log is unlimited | debug logs of a container
+fix: Limit the log size and set the log level back to info.
+do: limit the container log | set the log level to info
+log: /var/lib/docker/containers/7be2/7be2-json.log has 88 GB.
+config: There is no max-size in daemon.json; LOG_LEVEL is debug.
+when: Debug logging was turned on last Thursday to find an error.
+trap: Do not delete /var/lib/docker.
+prevent: Set max-size and max-file for all containers and monitor the disk.
+scope: All containers on this host are affected.
+
+## nginx refuses to reload | Beginner | Web Server
+open: I added a new site, but nginx refuses to reload.
+cause: A semicolon is missing in the new site file.
+say: missing semicolon | semicolon is missing
+fix: Add the semicolon, test with nginx -t and reload.
+do: add the missing semicolon | correct the site file
+log: nginx: [emerg] unexpected "}" in /etc/nginx/conf.d/blog.conf:9.
+config: The other sites still run with the old configuration.
+when: blog.conf was added ten minutes ago.
+trap: Do not stop nginx.
+prevent: Run nginx -t before each reload to prevent this.
+scope: Only the new site is missing.
+
+## Apache shows forbidden after SELinux change | Senior | Web Server
+open: Our website shows "403 Forbidden" since we moved it to a bigger disk.
+cause: The files on the new disk have no SELinux label for web content.
+say: selinux label is wrong | wrong selinux context
+fix: Set the context for the new path with semanage and run restorecon.
+do: set the selinux context | run restorecon on the new path
+log: audit.log: avc: denied { read } comm="httpd" tcontext=unlabeled_t.
+config: DocumentRoot is /data/www; Unix permissions are 755 and 644.
+when: The files were moved last night.
+trap: Do not turn off SELinux.
+prevent: Add the path to the SELinux policy with semanage, a long-term rule.
+scope: All pages of this site show 403.
+
+## PHP-FPM pool too small | Intermediate | PHP
+open: At noon our shop answers with 503 errors, after lunch it is fine again.
+cause: The PHP-FPM pool allows only 5 processes and all are busy at noon.
+say: max_children reached | php-fpm pool is too small
+fix: Raise pm.max_children to fit the memory and reload PHP-FPM.
+do: raise pm.max_children | increase pm.max_children
+log: WARNING: [pool www] server reached pm.max_children setting (5).
+config: pm.max_children is 5; one process needs 60 MB and 6 GB are free.
+when: It started with the lunch offers two weeks ago.
+trap: Do not set the limit to 1000.
+prevent: Monitor the pool status and add a page cache.
+scope: All visitors at noon are affected.
+
+## MariaDB refuses remote app | Intermediate | Database
+open: The new app server can't connect to our database.
+cause: The database user is allowed only from the old app server's address.
+say: user is allowed only from the old | grant for the old address
+fix: Create the user for the new address with the same limited rights.
+do: add a grant for the new address | create the user for the new address
+log: ERROR 1045: Access denied for user 'shop'@'10.0.0.22'.
+config: The user shop exists for 10.0.0.21; bind-address and firewall are right.
+when: The app moved to the new server today.
+trap: Do not allow the user from every address.
+prevent: Add database grants to the moving checklist to prevent this.
+scope: Only the new app server is refused.
+
+## Too many database connections | Senior | Database
+open: Our app says "Too many connections" every few minutes.
+cause: A new worker opens a connection for each task and never closes it.
+say: worker never closes connections | worker leaks connections
+fix: Fix the worker's connection handling and end idle connections with a timeout.
+do: fix the worker connection handling | set a timeout for idle connections
+log: processlist: 142 sleeping connections of user worker, the oldest is 6 hours old.
+config: max_connections is 151; the shop itself uses about 8.
+when: The worker was installed yesterday at 16:00.
+trap: Do not just set max_connections to 10000.
+prevent: Limit connections per user and monitor them.
+scope: All apps on this database are affected.
+
+## Backup makes the site slow | Beginner | Backup
+open: Our website is terribly slow every night around one o'clock.
+cause: The backup compresses with all CPU cores at one o'clock.
+say: backup uses all cpu | backup uses all cores
+fix: Run the backup with low priority and at a quieter time.
+do: run the backup with low priority | set a lower priority for the backup
+log: sar shows 100% CPU from 01:00 to 01:50; the process is pigz.
+config: The backup starts at 01:00 without nice; the server has 8 cores.
+when: pigz replaced gzip last week.
+trap: Do not turn off the backup.
+prevent: Use nice and ionice and monitor the response time at night.
+scope: All sites on the server are slow at that time.
+
+## Certificate renewed but old one shown | Beginner | SSL
+open: Browsers say our certificate expired today, but certbot renewed it last week.
+cause: nginx was never reloaded and still uses the old certificate.
+say: nginx was not reloaded | nginx uses the old certificate
+fix: Reload nginx and add a deploy hook.
+do: reload nginx | reload the web server
+log: openssl s_client shows notAfter today; the file on disk is valid for 80 more days.
+config: certbot runs by timer; there is no deploy hook.
+when: The renewal ran last Tuesday.
+trap: Do not request many new certificates.
+prevent: Add a deploy hook that reloads nginx, and monitor the expiry date.
+scope: All visitors see the warning.
+
+## Kernel update without driver | Senior | Linux
+open: Since the kernel update our server loses its network every hour.
+cause: The new kernel contains a faulty driver for the network card.
+say: driver in the new kernel | new kernel network driver
+fix: Start the previous kernel and hold the new one back.
+do: start the previous kernel | select the previous kernel
+log: kernel: ixgbe 0000:03:00.0: Adapter reset; repeats every 55 to 65 minutes.
+config: The running kernel is 5.14.0-503; 5.14.0-427 is still installed.
+when: The update was installed on Monday, the first loss was one hour later.
+trap: Do not replace the network configuration.
+prevent: Test kernels on a second server and exclude this version until a patch is out.
+scope: The whole server is offline for about a minute each time.
+
+## World-writable upload folder | Intermediate | Security
+open: Our scanner says that our upload folder is dangerous. What do we have to do?
+cause: The upload folder has mode 777 and PHP files can run in it.
+say: folder has mode 777 | upload folder is writable for everybody
+fix: Correct the owner and mode, and block PHP in this folder.
+do: correct the mode of the upload folder | set the folder to 750
+log: The scan lists /srv/www/shop/uploads with mode 0777; there is no unknown file.
+config: PHP runs as shop; the folder belongs to root.
+when: The mode was changed during the move in March.
+trap: Do not delete the uploads.
+prevent: Check permissions after each release to prevent this.
+scope: One folder of one site.
+
+## Lost root password | Beginner | SSH/Access
+open: Nobody knows the root password of our server, and we need to install something.
+cause: The password was never handed over by the former admin; your own user has sudo rights.
+say: user has sudo | password was never handed over
+fix: Use sudo with the existing user and set a new root password.
+do: use sudo with your user | set a new root password with sudo
+log: id shows that the user tom is in the group wheel.
+config: Root login by SSH is off; sudo is installed.
+when: The admin left in October.
+trap: Do not post passwords in this chat.
+prevent: Keep passwords in a password manager, a long-term solution.
+scope: Only the installation is waiting, everything runs.
+
+## NFS mount hangs | Senior | Storage
+open: Every command that touches /mnt/files hangs and we can't work.
+cause: The NFS export disappeared when the file server was rebooted.
+say: nfs export is missing | export disappeared after the reboot
+fix: Export the folder again on the file server and check the clients.
+do: enable the export on the file server | add the export again
+log: showmount -e files01 shows an empty list; clients log "nfs: server files01 not responding".
+config: The folder was exported by hand with exportfs; /etc/exports is empty.
+when: files01 was rebooted at 07:15.
+trap: Do not reboot all clients.
+prevent: Write the export into /etc/exports and monitor the mount.
+scope: All three clients of files01 are affected.
+
+## Update blocked by a held package | Beginner | Linux
+open: apt upgrade never updates nginx on our server. Is something broken?
+cause: The nginx package was put on hold.
+say: package is on hold | nginx was put on hold
+fix: Remove the hold after checking why it was set, then update.
+do: remove the hold | remove the hold from nginx
+log: apt-mark showhold prints nginx.
+config: Ubuntu 22.04; the repository offers a newer nginx.
+when: The hold is from a release in spring.
+trap: Do not add other repositories.
+prevent: Document every hold with a date to prevent this.
+scope: Only nginx is held back, other packages update.
+
+## Rsync backup uses wrong slash | Intermediate | Backup
+open: Our backup folder is a mess, everything is there twice.
+cause: The slash at the end of the rsync source was removed, so a subfolder is created.
+say: missing slash in rsync | trailing slash was removed
+fix: Correct the source path, test with a dry run and remove the double copy.
+do: correct the source path | add the slash to the source path
+log: The job line is rsync -a /srv/www /backup/www; the backup contains /backup/www/www.
+config: The old line was rsync -a /srv/www/ /backup/www; there are 90 GB free.
+when: The script was cleaned up on the first of the month.
+trap: Do not use --delete before a dry run.
+prevent: Test script changes with --dry-run to prevent this.
+scope: Only the backup is affected, not the website.
+
+## Shared memory of PostgreSQL | Senior | Database
+open: PostgreSQL doesn't start since we changed its settings. Our CRM is offline.
+cause: shared_buffers was set higher than the memory of the server.
+say: shared_buffers is too high | shared_buffers higher than the memory
+fix: Set shared_buffers to a quarter of the memory and start PostgreSQL.
+do: set shared_buffers to 4 GB | lower shared_buffers
+log: FATAL: could not map anonymous shared memory: Cannot allocate memory.
+config: shared_buffers is 32GB; the server has 16 GB memory.
+when: The setting was changed half an hour ago after reading a guide.
+trap: Do not delete the data directory.
+prevent: Test new settings in staging first.
+scope: The CRM and two reports are down.
+
+## Port taken by old process | Beginner | Linux
+open: Our API doesn't start, it says "address already in use".
+cause: The old version of the API is still running and uses port 3000.
+say: old version is still running | old process uses the port
+fix: Stop the old process and start the service.
+do: stop the old process | stop the old version
+log: ss -tlnp shows node with pid 811 on port 3000, started 12 days ago.
+config: The service api.service is new; the old one was started by hand.
+when: The new service was installed today.
+trap: Do not kill all node processes.
+prevent: Start the API only by systemd to prevent this.
+scope: Users still see the old version.
+
+## Suspicious login from abroad | Senior | Security
+open: I see a login on our server from a country where we have no employees!
+cause: The password of the user test was guessed, and the login is not ours.
+say: password of the user test was guessed | test account compromised
+fix: Lock the account, keep the logs and check what was changed.
+do: lock the test account | disable the test account
+log: secure: 3,912 failed passwords, then Accepted password for test from 203.0.113.99.
+config: Password login is on; test has the password test123.
+when: The login was tonight at 03:12 and lasted 40 seconds.
+trap: Do not delete the logs.
+prevent: Turn off password login, rotate credentials and use fail2ban.
+scope: One account; there is no sign of root access so far.
+escalate: Escalate to the security team and keep all evidence.

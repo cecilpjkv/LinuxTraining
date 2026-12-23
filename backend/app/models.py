@@ -25,6 +25,8 @@ class User(Base):
 
     mode_id: Mapped[int | None] = mapped_column(ForeignKey("shift_profiles.id", ondelete="SET NULL"), nullable=True)  # the only mode they may start
 
+    training_id: Mapped[int | None] = mapped_column(ForeignKey("training_profiles.id", ondelete="SET NULL"), nullable=True)  # none: the default one
+
     attempts: Mapped[list["TrainingAttempt"]] = relationship(back_populates="user")
 
 
@@ -173,6 +175,17 @@ class ShiftProfile(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 
+class TrainingProfile(Base):
+    """What a technician is trained in: the subjects their tickets, chats and alerts come from. The mode says how much and how hard."""
+    __tablename__ = "training_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    subjects: Mapped[list] = mapped_column(JSON, default=list)  # content/library.py: SUBJECTS; empty: all of them
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)  # for everybody without a profile of their own
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Shift(Base):
     __tablename__ = "shifts"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -210,7 +223,7 @@ class WorkItem(Base):
     state: Mapped[dict] = mapped_column(JSON, default=dict)
     # scheduled -> open | customer_reply | answered (tickets), ringing | active (chats), firing | acknowledged (alerts) -> closed
     status: Mapped[str] = mapped_column(String(16), index=True, default="scheduled")
-    outcome: Mapped[str] = mapped_column(String(16), default="")  # resolved | ended | missed | left | expired | lab_failed
+    outcome: Mapped[str] = mapped_column(String(16), default="")  # resolved | ended | missed | left | cancelled | expired | lab_failed
     arrives_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reply_due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

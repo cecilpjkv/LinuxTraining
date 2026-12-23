@@ -15,11 +15,13 @@ export function ShiftScore({ s }) {
 export default function ShiftHome() {
   const [modes, setModes] = useState(null)
   const [shifts, setShifts] = useState([])
+  const [training, setTraining] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const nav = useNavigate()
   useEffect(() => {
     api('/api/shifts/profiles').then(setModes).catch(e => setErr(e.message))
+    api('/api/shifts/training').then(setTraining).catch(() => {})
     api('/api/shifts').then(setShifts).catch(() => {})
   }, [])
   const active = shifts.find(s => s.status === 'active')
@@ -35,6 +37,7 @@ export default function ShiftHome() {
         <h1>Start a shift</h1>
         <p className="muted intro">Tickets, live chats and server alerts arrive while you work, and they do not wait for each other.
           Decide what comes first, keep every client informed, and finish before the time is up.</p>
+        {training && <p>Your training profile is <b>{training.name}</b>. {training.description}</p>}
         {err && <p className="error">{err}</p>}
         <div className="modes">
           {modes?.map(m => (
@@ -43,7 +46,7 @@ export default function ShiftHome() {
               <p>{m.description}</p>
               <ul>
                 <li>{plural(m.config.steps + m.config.server, 'ticket')}{m.config.server > 0 && `, ${m.config.server} with a server to repair`}</li>
-                <li>{plural(m.config.chat, 'live chat')}</li>
+                <li>{plural(m.config.chat + m.config.web_chats, 'live chat')}{m.config.web_chats > 0 && `, ${m.config.web_chats} with a broken website to repair`}</li>
                 <li>{plural(m.config.alert, 'server alert')}</li>
                 {m.config.owner > 0 && <li>{plural(m.config.owner, 'message')} from the owner</li>}
               </ul>

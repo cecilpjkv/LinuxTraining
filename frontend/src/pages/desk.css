@@ -77,3 +77,15 @@ main:has(.desk) { max-width: none; margin: 0; padding: 0 }
 .verdicts h2 { font-size: 1rem; margin: 0 }
 .figure { font-size: 1.8rem; font-weight: 700; margin: 2px 0 8px }
 .plain-list { list-style: none; padding: 0; margin: 0 } .plain-list li { padding: 5px 0 }
+.ask-first { margin: 0 0 1rem; padding: .7rem .9rem; border-left: 4px solid #b7791f; background: #fdf6e3; color: #4a3508; }
+.proof { margin: .6rem 0; font-size: .92rem; }
+.proof pre, .thread .proof pre, .bubbles .proof pre { margin: .35rem 0; padding: .6rem .7rem; max-height: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #14212b; color: #e6edf1; border-radius: 4px; font-size: .82rem; }
+.screens { display: flex; gap: 14px } .screens a { color: #9fd0ea; text-decoration: underline; text-underline-offset: 3px } .screens b { color: #fff }
+.desk-page { padding: 18px 22px } .desk-page .tickets { background: #fff; border: 1px solid var(--rule) } .tickets tr.unread td { font-weight: 600; background: #eef5fb }
+.desk .tab { color: var(--ink) } .desk .tab.active { background: #fff; font-weight: 600 }
+.desk-cols.two { grid-template-columns: 290px minmax(0, 1fr) }
+.chats-page { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; gap: 14px } .chats-page .chat { width: auto } .chats-page .bubbles { max-height: 46vh }
+.item-head a { color: #1b5f8a; text-decoration: underline }
+.own-tab { margin-left: 12px }
+.chat > button.secondary { margin: 0 10px 8px } .chat > .proof { margin: 0 10px 8px } .chat > .proof > button.secondary { width: 100% }
+.review textarea { font-family: inherit; font-size: 1em } .review button { margin-top: 4px } .desk .tabs .tab { font-family: inherit }

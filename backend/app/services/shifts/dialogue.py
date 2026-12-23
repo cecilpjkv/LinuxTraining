@@ -3,9 +3,11 @@ long message holding several questions. Every question is stored as an "ask" in 
 technician's next replies, with the same matching rules that score the solution."""
 import random
 import re
+from functools import lru_cache
 
 from ...content import followups as F
-from ..written import lexicon_terms, quotes
+from ...content.library import INFO
+from ..written import ai_signs, lexicon_terms, quotes, too_technical
 from ..written.matching import match
 
 CAUSE = re.compile(r"\b(because|cause[ds]?|due to|reason|after|since|was (?:stopped|disabled|missing|wrong|changed|full|removed|blocked|not))\b", re.I)
@@ -81,6 +83,44 @@ def compose(item, kind: str, said: str, rng: random.Random) -> tuple[str, list[d
     return "\n\n".join(body + [rng.choice(F.LONG_END)]), asks
 
 
+REQUEST = re.compile(r"\?|\b(please|could you|can you|would you|send|tell|let (?:me|us) know|need|provide|share|show|copy|check|confirm|what|when|which|who|where)\b", re.I)
+
+
+@lru_cache
+def _topic(key: str) -> re.Pattern:
+    return re.compile(rf"\b(?:{INFO[key][1]})\b", re.I)
+
+
+def requested(info: list[dict], text: str) -> list[str]:
+    """The topics of a ticket's hidden information that a message asks for."""
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n", text) if REQUEST.search(s)]
+    return [i["key"] for i in info if any(_topic(i["key"]).search(s) for s in sentences)]
+
+
+def missing(item) -> list[dict]:
+    """What the ticket cannot be solved without and the technician has not asked for."""
+    asked = item.state.get("info_asked", [])
+    return [i for i in item.content.get("info", []) if i["needed"] and i["key"] not in asked]
+
+
+def client_level(item) -> str | None:
+    """How much technical language this client can follow; None: no limit."""
+    c = item.content
+    if item.kind == "chat":
+        persona = c.get("persona", "").lower()
+        return "non_technical" if "non-technical" in persona or "confused" in persona else None
+    return c.get("technical_level") or ("basic_technical" if c.get("character") == "simple" else None)
+
+
+def style_faults(item, text: str) -> dict[str, list[str]]:
+    """robotic: sounds like a chatbot; technical: too technical for this client. Each with what gave it away."""
+    known = "\n".join([m.body for m in item.messages if m.sender == "customer"] + [p["description"] for p in item.content.get("resolution_points", [])]
+                      + [p["description"] for p in (item.content.get("extra_case") or {}).get("resolution_points", [])]
+                      + [item.content.get(k) or "" for k in ("root_cause", "correct_technical_resolution")])
+    found = {"robotic": ai_signs(text), "technical": too_technical(text, client_level(item), known)}
+    return {k: v for k, v in found.items() if v}
+
+
 def grade(ask: dict, text: str) -> float:
     """0..1: how far a reply answers the question."""
     words = len(text.split())
@@ -111,7 +151,7 @@ def _undecided(ask: dict, text: str, holding: bool) -> dict:
     return {**ask, "repeated": True, "ask_again": True}
 
 
-def answer(asks: list[dict], text: str, holding: bool) -> tuple[list[dict], list[dict]]:
+def answer(asks: list[dict], text: str, holding: bool, faults: dict | None = None, proven: bool = False) -> tuple[list[dict], list[dict]]:
     """The asks after a reply, and those the client has to repeat. `holding`: the technician only asked for time."""
     out, again = [], []
     for a in asks:
@@ -119,6 +159,12 @@ def answer(asks: list[dict], text: str, holding: bool) -> tuple[list[dict], list
             a = _undecided(a, text, holding)
             if a.pop("ask_again", False):
                 again.append(a)
+        elif is_open(a) and a["kind"] == "style":
+            if not holding:  # only the new reply counts: it has to be better
+                a = {**a, "done": True, "score": 0 if a["style"] in (faults or {}) else 1}
+        elif is_open(a) and a["kind"] == "proof":
+            if proven or not holding:
+                a = {**a, "done": True, "score": int(proven)}
         elif is_open(a):
             a = {**a, "heard": f"{a.get('heard', '')} {text}".strip()}
             a["score"] = max(a.get("score", 0), grade(a, a["heard"]))

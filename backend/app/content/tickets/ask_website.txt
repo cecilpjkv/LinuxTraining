@@ -1,0 +1,133 @@
+# Website tickets that start with too little information.
+
+## Website does not work | Web Server | medium | non_technical | agitated
+My website doesn't work! Please fix it immediately.
+?! domain = www.fahrrad-specht.example, all pages.
+?! error = There is a white page with "Error establishing a database connection".
+? when = Since about 8 o'clock this morning.
+? change = I changed the database password yesterday in cPanel, somebody told me to do it regularly.
+? browser = It's the same on my phone.
+- WordPress still uses the old database password {password ; old|database|wordpress|wp-config*|still}
+- We put the new password into wp-config.php and the website is online again {wp-config*|password ; online|works|again|new|updated}
+- Tell us before you change this password next time, it has to be changed in two places {two places|both|tell us|next time|before}
+
+## Warning on our website | Security | hard | non_technical | agitated
+Google says our website is dangerous. This is a disaster!
+?! domain = www.hotel-seeblick.example.
+?! error = A red page: "Deceptive site ahead. Attackers on www.hotel-seeblick.example may trick you into installing software."
+? when = A guest told us yesterday evening.
+? change = Our web agency closed last year, nobody has updated anything since.
+? scope = Everybody with Chrome sees it.
+- An attacker put a phishing page into an outdated plugin folder {phishing|malware|attacker|hacked|malicious ; plugin|outdated|page|folder}
+- We removed the files, updated the plugins and changed the passwords {remov*|clean*|delet* ; updat*|password*|plugin*}
+- The review by Google was requested and takes one to three days {google|review ; day*|request*}
+
+## Page shows an old version | Web Server | easy | non_technical | confused
+I changed my website but nothing happens. I did it three times!
+?! domain = www.cafe-morgenrot.example/karte, the menu.
+? error = There is no error. I still see the old prices.
+?! browser = On my phone I see the old prices too. When I am logged in, the new ones are there.
+? change = I changed the prices in WordPress and clicked update.
+? when = This morning.
+- The cache still shows visitors the old page {cache* ; old|still|visitor*}
+- We cleared the cache and the new prices are visible {clear*|empt*|purg* ; cache|visible|new|price*}
+- The cache is now cleared by itself after each change {itself|automatic*|each change|every change}
+
+## Domain does not show the website | DNS | medium | basic_technical | normal
+I have bought a domain and hosting, but the website is not there.
+?! domain = It is kletterpark-harz.example, bought at another provider.
+?! dns = The nameservers are ns1.parking.example and ns2.parking.example. Is that wrong?
+? error = I see a page "This domain is parked".
+? when = I ordered yesterday.
+? browser = Same on all my devices.
+- The domain still uses the nameservers of the other provider {nameserver* ; other|still|parking*|provider}
+- Change the nameservers at your domain provider to ns1.hosting.example and ns2.hosting.example {chang*|set|enter|update ; nameserver*|ns1*}
+- It can take up to 24 hours until everybody sees the website {24|hours|day}
+
+## Not secure in the browser | Web Server | medium | non_technical | normal
+The browser says "not secure" on my website. Why?
+?! domain = https://www.goldschmiede-lang.example/shop. The start page is all right.
+? error = The lock is missing. My neighbour opened something and it said "Mixed Content: http://www.goldschmiede-lang.example/img/ring1.jpg".
+? when = Since the shop is online, two weeks.
+? scope = Only on the shop pages.
+? browser = Firefox and Chrome.
+- The certificate is fine, but the shop loads pictures with http instead of https {http|mixed content ; picture*|image*|https|shop|certificate}
+- We changed the picture addresses in the database to https {https ; changed|address*|database|updated|replac*}
+- Use https links for new pictures {new ; https|picture*|link*}
+
+## Certificate cannot be issued | Web Server | hard | technical | technical
+No certificate for our domain. The automatic process fails every night.
+?! domain = portal.stadtwerk-mitte.example.
+?! logs = "urn:ietf:params:acme:error:caa: CAA record for portal.stadtwerk-mitte.example prevents issuance".
+? dns = There is a CAA record: 0 issue "digicert.com". Our old IT made it.
+? when = The certificate expires in five days.
+? change = We changed from a paid certificate to Let's Encrypt.
+- The CAA record allows only DigiCert to issue certificates {caa ; digicert|only|allow*}
+- Add a CAA record for letsencrypt.org {caa|letsencrypt* ; add*|letsencrypt*|creat*|set}
+- We start the certificate request again as soon as the record is visible {again|visible|as soon as|then}
+
+## Website is slow | PHP / Applications | hard | basic_technical | impatient
+Our website is slow. It costs us customers.
+?! domain = www.moebel-anders.example, the search in the shop.
+?! when = Every evening from 7 to 10. In the morning it is fast.
+? error = Sometimes "508 Resource Limit Is Reached".
+? scope = All visitors, my friends see it too.
+? change = We advertise on the radio since last week.
+- The account reaches its limit for processes at the same time in the evening {limit ; process*|evening|reach*|resource*|508}
+- We turned on the page cache and raised the limit for the campaign {cache|raised|higher|limit ; cache|limit|campaign}
+- A bigger plan makes sense if the visitors stay {bigger|larger|plan|upgrade}
+
+## Cannot upload files | Hosting | medium | basic_technical | normal
+FTP doesn't work any more, I can't upload anything.
+?! error = FileZilla says "Status: Connected. Command: MLSD. Error: Connection timed out. Failed to retrieve directory listing".
+?! client = FileZilla, host ftp.verlag-ost.example, port 21, active mode. Our admin changed something there.
+? when = Since Wednesday.
+? scope = My colleague in the home office can upload.
+? ip = Our office has 192.0.2.140.
+- The login works, but active mode cannot open the data connection through your office firewall {active ; mode|firewall|data connection|office}
+- Set the transfer mode to passive in FileZilla {passive}
+- SFTP on port 22 is safer and needs only one connection {sftp|22}
+
+## Login page error | PHP / Applications | medium | basic_technical | impatient
+I can't get into the admin area of our website.
+?! domain = https://www.sportverein-tal.example/wp-admin.
+?! error = "400 Bad Request. Request Header Or Cookie Too Large".
+?! browser = Only in Chrome! In a private window it works. I didn't know that.
+? when = Since today.
+? change = No.
+- Your browser sends too many old cookies for this website {cookie*}
+- Delete the cookies for sportverein-tal.example in Chrome {delet*|clear*|remov* ; cookie*}
+- We raised the header limit on the server a little {limit|header|raised|server}
+
+## Website offline after invoice | Hosting | easy | non_technical | angry
+MY WEBSITE IS GONE. What did you do?
+?! domain = www.nagelstudio-bella.example.
+? error = "This account has been suspended".
+?! order = I paid the invoice yesterday, 23.80, by bank transfer, invoice 2291.
+? when = Since this morning.
+? change = I did nothing.
+- The account was suspended automatically because invoice 2291 was open {invoice|2291|payment ; suspend*|open|automatic*|overdue}
+- With your proof of payment the website is online again {online|again|reactivat*|unsuspend* ; payment|website|again|proof}
+- Bank transfers take one to three days, a direct debit avoids this {transfer*|debit|days}
+
+## Images broken after moving | Web Server | medium | technical | normal
+We moved files to a new folder and now there are errors.
+?! domain = https://docs.maschinenbau-ried.example/plaene/
+?! error = 403 Forbidden for each file.
+? logs = nginx error.log: open() "/srv/www/plaene/p1.pdf" failed (13: Permission denied). Permissions are 644 and the owner is nginx.
+? server = AlmaLinux 9, nginx, SELinux is Enforcing.
+? change = I moved them with mv from /home/ried to /srv/www.
+- The moved files kept the SELinux label of the home directory {selinux|label|context}
+- We ran restorecon -Rv /srv/www and the files open again {restorecon|label*|restor*}
+- Copy files with cp or run restorecon after mv {cp|copy|restorecon ; mv|cp|after|copy|files}
+
+## Transfer our domain | DNS | medium | non_technical | normal
+We want to take our domain to you but it does not work.
+?! domain = backstube-ernst.example.
+?! error = "Transfer rejected: domain status clientTransferProhibited".
+? dns = It's still at our old provider. I have a code they sent me.
+? when = I started the transfer on Monday.
+? change = We registered it three years ago, nothing new.
+- The domain is locked against transfers at your old provider {lock* ; transfer*|provider|domain|old}
+- Turn off the transfer lock there and start the transfer again with the auth code {lock ; code|again|turn off|remov*|unlock*}
+- The website stays online during the transfer, which takes five to seven days {online|five|days|5}

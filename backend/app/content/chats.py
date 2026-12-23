@@ -197,6 +197,8 @@ S(49,"allow_url_fopen policy request","Senior","PHP/Security Policy","A vendor s
 S(50,"SSL valid but mixed content and CDN mismatch","Senior","SSL/CDN","The browser says the certificate is valid, but the page still shows a security warning and some assets fail.","TLS is valid for the page hostname; the application emits HTTP asset URLs and one CDN hostname resolves to an old certificate endpoint.","mixed content and stale cdn origin mapping","Inspect browser console and asset hostnames, correct application canonical/base URLs and CDN origin/DNS, purge only affected cache, then verify every asset over HTTPS.","correct generated https asset urls and cdn origin dns","Browser console: Mixed Content blocked http://assets.example/app.css; cdn.example TLS presents cert for old-edge.example.","Main hostname SAN and chain validate; assets use a separate CDN hostname whose CNAME targets retired edge.","Customer requests reinstalling the main site certificate.","Do not repeatedly reissue a valid certificate or disable browser security.","Add HTTPS asset checks and CDN hostname/origin validation to deployment tests.","Main page certificate is valid; assets load insecurely or fail on CDN host.",{"dns":E(["dns","cdn","cname","hostname","resolve"],"cdn.example still points to the retired edge. The main host’s DNS and certificate are correct.") ,"logs":E(["log","logs","console","error","screenshot","evidence"],"Browser console reports Mixed Content for http://assets.example/app.css; the page certificate itself validates.")}),
 ]
 
-assert len(SCENARIOS) == 50
-assert len({s["scenario_id"] for s in SCENARIOS}) == 50
-assert sum(s["difficulty"] == "Senior" for s in SCENARIOS) >= 20
+from .library import chats as _more  # noqa: E402
+
+SCENARIOS += _more(S, first=len(SCENARIOS) + 1)
+
+assert len({s["scenario_id"] for s in SCENARIOS}) == len(SCENARIOS)

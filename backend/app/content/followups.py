@@ -56,3 +56,33 @@ THANKS = {"calm": ["Thank you very much, that answers everything. You can close 
           "normal": ["Thanks, that's all I needed. You can close this.", "OK, understood. Thank you for the help."],
           "tense": ["Fine, that's clear now. Please close the ticket.", "All right. I hope it stays that way. Thanks."],
           "furious": ["Finally. Close the ticket, and I don't want to see this problem again.", "OK. That took far too long, but it's solved."]}
+
+# Tickets that start with too little information: how the client hands over what they were asked for.
+INFO_START = ["Here is what you asked for.", "Okay, I had a look.", "Sure.", "I hope this is what you need."]
+INFO_MORE = "I have to look for the rest, one moment please."
+INFO_AGAIN = "I already sent you that:"
+INFO_UNCLEAR = ["I'm not sure what you need from me. What exactly should I send you?", "Sorry, I don't understand the question. What do you want to know?"]
+INFO_MISSING = "How can this be solved? You did not even ask me what exactly happens, and it is still the same here. What do you need to know from me?"
+
+# A client whose problem is not solved in time, and one whose server is still broken after the closing message.
+CANCEL_WARNING = ["My problem is still not fixed. If this is not solved in the next {m} minutes, I will cancel.",
+                  "It is still not working! You have {m} minutes, then I will cancel everything."]
+CANCEL = ["It is still not fixed. I will cancel it and look for another provider. Please close this {what}.",
+          "That was enough time. I am cancelling my contract, you can close this {what}."]
+CANCEL_BROKEN = "I just checked and it is still not fixed. I will cancel it. You can close this {what}."
+
+# Replies that read like they were pasted from a chatbot, or that only an engineer understands.
+STYLE = {
+    "robotic": ["This reads like it was written by ChatGPT. I want an answer from a real person who has looked at my problem.",
+                "Did a robot write this? Please tell me in your own words what is going on.",
+                "I can ask an AI myself. Please answer me personally and about my case."],
+    "technical": ["I don't understand a word of this. Can you please say it in simple words?",
+                  "This is far too technical for me. What does it mean, and what do I have to do?",
+                  "Sorry, I am not an engineer. Please explain this so that I can follow it."],
+}
+
+# A fix the technician claims without showing that it works.
+PROOF_WANTED = ["You say it is fixed, but you show me nothing. How do I know that you did anything? Please send me a proof, a test result for example.",
+                "Anybody can write that it is fixed. Can you show me that it works, with the result of a check?"]
+NO_PROOF = ["Still no proof. You did not fix anything, you are lying to me. I will put that in my rating.",
+            "So you have nothing to show. I think you never fixed it and you are lying to me. Close this, I will rate it like that."]

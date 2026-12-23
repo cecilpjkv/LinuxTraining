@@ -1,0 +1,261 @@
+# Live chats about cPanel and WHM.
+
+## cPanel port blocked | Beginner | cPanel
+open: cPanel doesn't open at our office. It worked at home yesterday.
+cause: The office network blocks port 2083.
+say: office blocks port 2083 | port 2083 is blocked
+fix: Use the address cpanel.example.com, which needs only port 443.
+do: use cpanel.example.com | open cpanel.example.com
+log: The browser says ERR_CONNECTION_TIMED_OUT for example.com:2083.
+config: cPanel runs on the server; the office firewall allows only 80 and 443.
+when: Yesterday evening it worked at home.
+trap: Do not reset the cPanel password.
+prevent: Save the address without port as bookmark, a long-term solution.
+scope: Everybody in the office, but not at home.
+
+## WHM license error | Senior | cPanel
+open: WHM shows a license error and I can't reach any account.
+cause: The outgoing IP of the server changed and the license is bound to the old one.
+say: license is bound to the old ip | outgoing ip changed
+fix: Move the license to the new IP and run cpkeyclt.
+do: update the license to the new ip | run cpkeyclt
+log: cpkeyclt: The license is not valid for 198.51.100.61.
+config: The license is for 198.51.100.60; the server has both addresses.
+when: A second IP address was added this morning.
+trap: Do not buy a second license.
+prevent: Set the source address of the server, a permanent fix, before you add addresses.
+scope: WHM and cPanel; websites and mail work.
+
+## AutoSSL fails by redirect | Intermediate | cPanel/SSL
+open: Our certificate expired and AutoSSL doesn't renew it. I pressed the button five times.
+cause: A redirect in .htaccess also catches the .well-known folder that AutoSSL needs.
+say: redirect catches well-known | redirect in htaccess blocks
+fix: Exclude .well-known from the redirect and run AutoSSL again.
+do: correct the redirect in htaccess | exclude well-known from the redirect
+log: AutoSSL: DCV error: The system queried for a temporary file but the web server responded with 301.
+config: .htaccess sends all requests to https://new.example.com; the DNS is right.
+when: The redirect was added two months ago.
+trap: Do not delete the whole .htaccess.
+prevent: Keep .well-known out of all redirects to prevent this.
+scope: One domain; other domains of the account renew.
+
+## Addon domain in the wrong folder | Beginner | cPanel
+open: My new domain shows my old website. I did everything right in cPanel!
+cause: The document root of the new domain is public_html.
+say: document root is public_html | document root is wrong
+fix: Change the document root in Domains to an own folder.
+do: change the document root | correct the document root
+log: The Domains page shows newshop.example with document root /public_html.
+config: The files of the new site are in /newshop.example.
+when: The domain was added today.
+trap: Do not delete public_html.
+prevent: Check the folder when you add a domain, this prevents the problem.
+scope: Only the new domain.
+
+## Mailbox full in cPanel | Beginner | cPanel/Email
+open: People tell me that my mailbox is full. I already deleted many mails.
+cause: The deleted mails are in the trash and still count.
+say: trash still counts | deleted mails are in the trash
+fix: Empty the trash and check the quota.
+do: clear the trash | remove the mails from the trash
+log: 552 5.2.2 Mailbox is full; the folder .Trash has 1.9 GB.
+config: The quota is 2 GB; the account has 11 GB free.
+when: The first complaint came on Monday.
+trap: Do not delete the mailbox.
+prevent: Empty the trash automatically and raise the quota, a permanent fix.
+scope: Only info@example.com.
+
+## Version for one domain | Beginner | cPanel/PHP
+open: After changing PHP in cPanel my old shop is broken. The new site is fine.
+cause: The PHP version was changed for all domains, and the old shop needs 7.4.
+say: changed for all domains | old shop needs 7.4
+fix: Set PHP 7.4 for the old shop only in MultiPHP Manager.
+do: set php 7.4 for the old shop | change the old shop to php 7.4
+log: PHP Fatal error: Uncaught Error: Call to undefined function each().
+config: Both domains use ea-php82; ea-php74 is installed.
+when: I changed it about an hour ago.
+trap: Do not edit the shop's core files.
+prevent: Plan an update of the old shop, because 7.4 gets no patch any more.
+scope: Only oldshop.example.
+
+## Spam from an account | Senior | cPanel/Security
+open: Our mails are delayed for hours, and WHM shows a huge mail queue.
+cause: A hacked contact form in the account greenbay sends spam.
+say: contact form sends spam | greenbay sends spam
+fix: Block the script, change the passwords and clean the spam out of the queue.
+do: disable the contact form script | isolate the greenbay script
+log: exim_mainlog: cwd=/home/greenbay/public_html/contact, 28,400 messages today.
+config: Exim has no hourly limit; the queue has 30,112 messages.
+when: It started at 02:20.
+trap: Do not delete the whole queue without a look.
+prevent: Patch the form and set an hourly limit for each domain.
+scope: All accounts on this server send mails late.
+
+## CSF blocks a customer | Beginner | cPanel/Firewall
+open: One of our customers can't open any website on our server. Others can.
+cause: CSF blocked the customer's address after failed mail logins.
+say: csf blocked the address | blocked after failed mail logins
+fix: Remove the block and correct the password in the mail program.
+do: remove the csf block | remove the block of the address
+log: lfd: (imapd) Failed IMAP login from 198.51.100.44: 10 in the last 3600 secs.
+config: LF_IMAPD is 10; the address is in csf.deny.
+when: The block was set at 08:31.
+trap: Do not disable the firewall.
+prevent: Correct the old phone that uses the old password to prevent the next block.
+scope: One address only.
+
+## Backup drive in WHM full | Intermediate | cPanel/Backup
+open: WHM writes every morning that the backup failed. I'm worried about my clients.
+cause: Backups of deleted accounts fill the backup drive.
+say: backups of deleted accounts | backup drive is full
+fix: Remove backups of deleted accounts and set the retention.
+do: remove backups of deleted accounts | prune the old account backups
+log: cpbackup: Backup drive usage is 98%, minimum free space is 5%.
+config: 23 deleted accounts still have backups; retention is 30 daily.
+when: It fails since four days.
+trap: Do not switch off the backups.
+prevent: Set a shorter retention and monitor the drive.
+scope: The backups of all 60 accounts.
+
+## Account limit reached | Intermediate | cPanel
+open: My site often shows "508 Resource Limit Is Reached". My visitors complain.
+cause: A search bot opens hundreds of calendar pages and uses all processes of the account.
+say: bot uses all processes | bot opens calendar pages
+fix: Limit the bot and block the calendar pages for bots.
+do: rate limit the bot | contain the bot in robots.txt
+log: access log: 14,000 requests per hour from one bot to /calendar/?date=.
+config: The limit is 20 entry processes; normal use is 3.
+when: It started on Saturday.
+trap: Do not remove all limits.
+prevent: Add a robots.txt rule and monitor the resource use.
+scope: One account.
+
+## DNS zone lost | Senior | cPanel/DNS
+open: My domain is dead and the Zone Editor in cPanel is empty!
+cause: The zone was not copied to the new nameserver during the move.
+say: zone was not copied | zone is missing on the nameserver
+fix: Create the zone again from the backup and check all records.
+do: restore the zone from the backup | restore the dns zone
+log: dig @ns1 example.com: status: REFUSED.
+config: ns1 is the new nameserver; the backup from Sunday contains the zone.
+when: The nameserver was moved last night.
+trap: Do not change the nameservers at the registrar.
+prevent: Compare the number of zones after each move and monitor DNS.
+scope: Website and mail of one domain.
+
+## Remote MySQL not allowed | Beginner | cPanel/Database
+open: Our accounting program can't connect to the database in cPanel.
+cause: The office address is not listed in Remote MySQL.
+say: not listed in remote mysql | office address is not listed
+fix: Add the office address in Remote MySQL and test the connection.
+do: add the office address in remote mysql | add the address to remote mysql
+log: Host '198.51.100.7' is not allowed to connect to this MySQL server.
+config: Remote MySQL has one entry, 198.51.100.3; port 3306 is open.
+when: We got a new internet connection yesterday.
+trap: Do not add % as host.
+prevent: Use a VPN with a fixed address, a long-term solution.
+scope: One program in the office.
+
+## Transfer stops at two accounts | Senior | cPanel/Migration
+open: The Transfer Tool moved 38 of 40 accounts, and two always fail.
+cause: Databases with the same names already exist on the new server from a test.
+say: databases with the same name | databases already exist
+fix: Save and rename the old test databases, then transfer the two accounts again.
+do: remove the old test databases after a backup | migrate the two accounts again
+log: The database "alpha_wp" already exists and is owned by "test1".
+config: The account test1 was used for a trial; the old server is still online.
+when: The transfer ran last night.
+trap: Do not overwrite databases without a backup.
+prevent: Clean up trial accounts before a transfer to prevent this.
+scope: Two of 40 accounts.
+
+## Root login blocked by cPHulk | Intermediate | cPanel/Security
+open: I can't log in to WHM as root any more. It says the login is blocked.
+cause: cPHulk blocked root after many wrong passwords from the internet.
+say: cphulk blocked root | cphulk blocked the login
+fix: Add the office address to the white list of cPHulk and remove the block.
+do: whitelist the office address | add the office address to cphulk
+log: cphulkd: 612 failed logins for root from 41 addresses in one hour.
+config: SSH with key works; the white list is empty.
+when: It is blocked since 07:50.
+trap: Do not stop the cPHulk protection for all users.
+prevent: Use two-factor login and an own admin user, a long-term improvement.
+scope: Only the user root.
+
+## Cron without path in cPanel | Beginner | cPanel
+open: I made a cron job in cPanel yesterday, but it never runs.
+cause: The command has no full path to PHP and the file.
+say: no full path | full path is missing
+fix: Use the full paths in the command.
+do: use the full path in the command | correct the path in the command
+log: The cron mail says: Could not open input file: backup.php.
+config: The command is "php backup.php"; the file is in /home/user/public_html.
+when: The job was created yesterday at noon.
+trap: Do not run it every minute.
+prevent: Enter an address for cron mails so that you see errors and prevent this.
+scope: One cron job.
+
+## CentOS 7 with cPanel | Senior | cPanel
+open: cPanel says our operating system is not supported any more. What does that mean for us?
+cause: The server runs CentOS 7, which gets no more cPanel updates.
+say: centos 7 gets no more updates | centos 7 is not supported
+fix: Order a new AlmaLinux server and move the accounts with the Transfer Tool.
+do: migrate the accounts to almalinux | migrate to a new almalinux server
+log: upcp: Upgrades to cPanel 112 and later are blocked: unsupported operating system.
+config: CentOS 7.9 with cPanel 110; 35 accounts.
+when: The message appears since the last update.
+trap: Do not change the operating system in place on Friday.
+prevent: Plan system changes every few years as a long-term task.
+scope: 35 accounts on one server, everything works at the moment.
+
+## Webmail does not load | Beginner | cPanel/Email
+open: When I click on Check Email in cPanel nothing happens.
+cause: The Roundcube database is damaged.
+say: roundcube database is damaged | damaged roundcube database
+fix: Repair the Roundcube database after a copy.
+do: repair the roundcube database | fix the roundcube database
+log: roundcube errors.log: SQLSTATE[HY000]: database disk image is malformed.
+config: Outlook works; the disk was full on Sunday.
+when: Since Sunday evening.
+trap: Do not delete the mails.
+prevent: Monitor the disk so that it does not run full again.
+scope: Webmail for one mailbox.
+
+## Files owned by nobody | Intermediate | cPanel/PHP
+open: WordPress in my cPanel can't update plugins, it asks me for FTP data.
+cause: The plugin files belong to the user nobody.
+say: files belong to nobody | owner is nobody
+fix: Correct the owner of the files to the account user.
+do: correct the owner of the files | fix the owner of the plugin files
+log: ls -l shows nobody:nobody for wp-content/plugins.
+config: The PHP handler was DSO until last week and is PHP-FPM now.
+when: Since the handler was changed.
+trap: Do not set everything to 777.
+prevent: Keep PHP-FPM so that new files get the right owner, a permanent fix.
+scope: One WordPress site.
+
+## Which domain type | Beginner | cPanel/Doubt
+open: I have three domains for the same shop. Do I need an addon domain or an alias in cPanel?
+cause: All three names show the same shop, and that is what an alias is for.
+say: same shop needs an alias | alias shows the same
+fix: Add the two extra names as alias and redirect them to the main name.
+do: add the names as alias | create an alias
+log: The Domains page shows only the main domain.
+config: The two new domains already point to the server.
+when: I bought them today.
+trap: Do not copy the shop three times.
+prevent: Use one main name for search engines, a long-term benefit.
+scope: Nothing is broken, it's only a question.
+
+## Restore one folder from backup | Beginner | cPanel/Backup
+open: I deleted my picture folder in cPanel by mistake! Can you get it back?
+cause: The folder was deleted today and is still in the backup from last night.
+say: folder is in the backup | deleted today backup
+fix: Restore only this folder from last night's backup.
+do: restore the folder | restore only the picture folder
+log: The backup from 01:12 contains public_html/pictures with 1,204 files.
+config: File Restoration is active; the account has enough space.
+when: I deleted it at about ten o'clock.
+trap: Do not restore the whole account.
+prevent: Use the trash in the File Manager and keep daily backups with longer retention.
+scope: One folder of one website.

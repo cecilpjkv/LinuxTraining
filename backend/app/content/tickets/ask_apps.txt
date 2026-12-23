@@ -1,0 +1,67 @@
+# WordPress, Joomla and Node.js.
+
+## WordPress critical error | PHP / Applications | medium | non_technical | agitated
+My WordPress is broken!
+?! domain = www.tierpension-amsel.example.
+?! error = "There has been a critical error on this website. Please check your site admin email inbox."
+?! change = I updated all plugins this morning, there were eleven.
+? logs = In the mail it says: "caused by the plugin Booking Calendar, Allowed memory size of 134217728 bytes exhausted".
+? when = Right after the updates.
+- The new version of the plugin Booking Calendar needs more memory than allowed {booking*|plugin ; memory|limit|version}
+- We raised the memory limit to 256 MB and the website is online again {256|memory|limit ; online|raised|works|again}
+- Update the plugins one after another and make a backup first {one after another|one by one|backup|first}
+
+## WordPress login does not come | PHP / Applications | medium | basic_technical | normal
+We can't log in to WordPress any more, none of us.
+?! domain = www.museumscafe.example/wp-admin.
+?! error = "ERROR: Cookies are blocked or not supported by your browser" and after a reload the login page again.
+? change = Somebody changed the website address in the settings from http to https yesterday.
+? scope = All four editors, in every browser.
+? logs = In the database, siteurl is http://museumscafe.example and home is https://www.museumscafe.example.
+- The two website addresses in WordPress are different, so the login cookie is refused {address*|siteurl|url* ; different|cookie*|not the same|home}
+- We set both to https://www.museumscafe.example {both|same|siteurl ; https*|address|set}
+- Clear the cookies in your browser once and log in again {cookie*|log in|login ; clear|again|once|delete}
+
+## Joomla shows an error | PHP / Applications | medium | basic_technical | normal
+Our Joomla website shows only an error since today.
+?! domain = www.schuetzenverein-au.example.
+?! error = "0 - Call to undefined function each()" on a white page.
+?! change = You wrote that PHP was changed to 8.1 last night. Our Joomla is version 3.9.
+? when = Since this morning.
+? scope = All pages, and the administrator area.
+- Joomla 3.9 does not work with PHP 8.1 {joomla|3.9 ; php|8.1}
+- We set PHP back to 7.4 for this website {7.4|back|php ; website|set|7.4|back}
+- Plan the update to Joomla 5, because PHP 7.4 gets no security updates {joomla 5|update|upgrade|joomla 4 ; security|plan|php|joomla}
+
+## Joomla administrator locked out | PHP / Applications | medium | basic_technical | impatient
+I can't log in to our Joomla. I need to publish something today.
+?! domain = www.stadtkapelle.example/administrator.
+?! error = "Username and password do not match or you do not have an account yet". I am sure that it's right.
+? people = My user is redaktion, my mail address is redaktion@stadtkapelle.example.
+?! change = The former web designer left last week. He had the main account.
+? when = I tried it this morning, yesterday it worked.
+- Your user was blocked by the old administrator account yesterday {block*|disabled ; user|administrator|account|designer}
+- We unblocked your user and set a new password in the database {unblock*|enabled|activ*|password ; user|password|new}
+- Remove the account of the former web designer today {remov*|delet*|disable ; designer|account|former}
+
+## Node.js application stops | PHP / Applications | hard | technical | impatient
+Our Node application stops all the time. Your server is unstable.
+?! server = node3.lieferdienst.example, the app is called orders-api.
+?! logs = journalctl: "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory", exit code 134. Memory grows by 200 MB per hour.
+?! change = We deployed version 4.2 on Tuesday.
+? when = Every eight to nine hours since Tuesday.
+? scope = Only orders-api. The other two apps run.
+- The application has a memory leak since version 4.2 and reaches the heap limit {leak|memory|heap ; 4.2|limit|version|grow*}
+- We went back to version 4.1 and it has been stable since {4.1|rollback|back ; stable|version|4.1}
+- The service restarts by itself and we set an alert on its memory {restart*|alert*|monitor* ; memory|itself|automatic*|alert*}
+
+## Node.js website gives 502 | PHP / Applications | medium | technical | normal
+Our website shows 502 since the deployment. Please check nginx.
+?! domain = https://app.kursfinder.example.
+?! logs = pm2 logs: "Error: Cannot find module 'express'". nginx error.log: connect() failed (111: Connection refused) while connecting to upstream 127.0.0.1:3000.
+? change = We deployed with git pull this morning. We did not run anything else.
+? server = web9, Node 20 with pm2.
+? when = Since 9:20.
+- nginx is fine, the application does not start because the module express is missing {express|module* ; missing|not start|install*|start}
+- We ran npm ci and restarted the application {npm ; restart*|ran|ci|install*}
+- Add npm ci to your deployment script {npm|install* ; deploy*|script}

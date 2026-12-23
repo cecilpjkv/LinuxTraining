@@ -1,0 +1,151 @@
+# The server or a main service is down.
+
+## Server does not answer at all | Linux | medium | basic_technical | business_critical, agitated
+Our server is down! No website, no SSH, no ping. 40 people can't work!
+- The server had frozen because its memory was used up {memory|froze*|hang*}
+- It was restarted through the console and all services are up {restart*|reboot* ; service*|up|running|console}
+- A memory alert was added, so that we react before it freezes {alert*|monitor*}
+
+## Network cable maintenance took server offline | Hosting | easy | non_technical | angry, business_critical
+Everything is offline since 10 minutes and nobody told us about any maintenance!
+- A switch in the rack failed, it was not planned maintenance {switch ; fail*|not planned|unplanned}
+- Your server was moved to another switch and is online again {another switch|moved|online}
+- We send a report with the exact times today {report}
+
+## All websites down after update | Web Server | medium | technical | business_critical, impatient
+We ran dnf update and now all 12 websites are down. httpd does not start.
+- httpd does not start because the update brought a second Listen 443 line in ssl.conf {listen|ssl.conf ; httpd|443|second|update}
+- The duplicate line was removed and httpd is running {remov*|duplicate ; running|httpd|line}
+- All 12 websites were checked {12|all ; check*|website*|online}
+
+## Server down after moving to new data center | Hosting | hard | technical | business_critical
+You moved our server last night and since then it is unreachable. Our shop is losing sales.
+- The network configuration still had the old IP address and gateway {old ; ip|gateway|network}
+- The new address was set through the console {new address|new ip|console}
+- The DNS records point to the new address, some visitors need up to an hour {dns ; hour|record*}
+
+## Database server unreachable | Database | medium | technical | business_critical, impatient
+All our apps say they can't reach the database server at 10.0.0.5. It pings, but port 3306 is closed.
+- MariaDB listens only on 127.0.0.1 since the configuration was replaced {bind-address|127.0.0.1|localhost}
+- bind-address was set to 10.0.0.5 again and MariaDB restarted {10.0.0.5|restart*}
+- The firewall still allows only your application servers {firewall ; only|application}
+
+## Server was switched off by overheating | Hosting | medium | non_technical | agitated, business_critical
+Our server is off! The monitoring said something about temperature. What is going on in your data center?
+- The server switched itself off because a fan failed and the processor got too hot {fan|hot|overheat*|temperature}
+- The fan was replaced and the server is running {replac* ; fan|running|server}
+- No data was lost and the disks were checked {no data|disks|checked}
+
+## Mail server down since the morning | Email | medium | basic_technical | business_critical, repeated_updates
+Nobody in the company gets mail today. When will it be back? Please update me every 30 minutes!
+- The mail service stopped because the disk with the mailboxes was full {disk ; full|space}
+- The disk was enlarged and Postfix and Dovecot are running {enlarg*|extend*|more space ; running|postfix|dovecot|disk}
+- Mails from today were not lost, other servers send them again within hours {not lost|no mail* lost|again|deliver*|retry}
+
+## Website offline during a TV report | Web Server | hard | non_technical | extremely_angry, business_critical
+We are on TV right now and our website is dead!! Do something!
+- Thousands of visitors at once used up all PHP processes {visitor*|traffic ; php|process*}
+- A page cache was switched on and the site answers again {cache}
+- We stay on it and watch the server for the next two hours {watch*|monitor*}
+
+## Node.js application down after reboot | PHP / Applications | easy | technical | impatient
+Our app is offline since the server was rebooted for updates. It was running fine for a year.
+- The app was started by hand a year ago and nothing starts it at boot {by hand|manually|boot|reboot ; start*}
+- A systemd service was created and enabled {systemd|service ; enable*|created}
+- The app is online and starts by itself after a reboot {online|by itself|automatic*}
+
+## Server under attack | Security | hard | technical | business_critical, agitated
+Our server gets 200,000 requests per second and nothing loads. Please help now.
+- It is a DDoS attack that fills the network line {ddos|attack}
+- The traffic goes through our filter now and normal visitors get through {filter*|mitigat*}
+- The filter stays on for 24 hours and we watch the attack {24|watch*|monitor*}
+
+## Server hangs at boot after power failure | Linux | hard | technical | business_critical
+After the power failure our server doesn't come back. The console shows a filesystem check asking for input.
+- The power failure damaged the filesystem and the check waits for a confirmation {filesystem|fsck|check ; power|damag*|wait*|confirm*}
+- fsck was run completely and the server started {fsck|repair* ; start*|run|complet*}
+- Two files in lost+found should be looked at by you {lost|two files}
+
+## Web server down after certificate change | Web Server | easy | technical | impatient
+I replaced the SSL files and now nginx does not start. The site is offline!
+- The new key does not belong to the new certificate {key ; certificate ; match*|belong*|fit*}
+- The matching key was installed and nginx is running {match*|right key|correct key|install* ; running|key|nginx}
+- nginx -t checks the files before a restart {nginx -t|test*|check*}
+
+## Load balancer shows no healthy server | Web Server | hard | highly_technical | business_critical, technical
+haproxy says "backend web has no server available" and all customers get a 503.
+- The health check asks for /status, and this page was removed with the last release {health check|/status|status ; remov*|page|404|release}
+- The page was put back and both web servers are healthy {healthy|back}
+- The check page is now part of the release tests {test*|part of|release}
+
+## VPS stopped after reaching its traffic limit | Hosting | easy | non_technical | angry
+Why is my VPS off? I paid my invoice last week!
+- It was stopped by the traffic limit, not because of the invoice {traffic ; limit*}
+- Traffic was added for this month and the VPS is running {added|running|started}
+- A public download file caused 90% of the traffic {download*|file ; traffic|90}
+
+## Docker host down, all containers gone | Linux | hard | technical | business_critical, agitated
+We rebooted the host and all containers are gone! docker ps shows nothing at all!
+- The containers still exist, docker ps -a shows them as stopped {ps -a|stopp*|still exist|exist}
+- They had no restart policy, so Docker did not start them {restart policy|restart}
+- They were started and now use the policy unless-stopped {unless-stopped|started}
+
+## DNS server down | DNS | hard | technical | business_critical
+None of our domains resolve any more. Our own nameserver runs on ns1 and we changed one zone today.
+- named does not start because the changed zone file has a syntax error {named|bind|zone ; syntax|error|mistake}
+- The missing dot and the serial number were corrected {dot|serial|correct*}
+- named-checkzone finds such errors before a restart {named-checkzone|checkzone|check*}
+
+## Server unreachable from office only | Linux | easy | basic_technical | agitated
+The server is down again!! We can't open anything from the office.
+- The server is online, only the IP address of your office was blocked {online|not down ; office|ip|block*}
+- fail2ban blocked it after wrong SSH passwords {fail2ban|wrong password*|failed login*}
+- The block was removed, and one old device still uses the wrong password {remov*|unblock*|old device}
+
+## Site down after disk quota | Hosting | easy | non_technical | impatient, non_technical
+My website shows only an error since lunch. I just uploaded some videos.
+- Your account is full, the videos used the last 8 GB {full|quota|space ; video*|account|8 gb}
+- 2 GB were added for one week so that the site works now {2 gb|added|works}
+- Please delete some videos or choose a bigger plan {delete|bigger plan|upgrad*}
+
+## Database crashed during checkout | Database | hard | basic_technical | business_critical, agitated
+Customers get "Error establishing a database connection" in the checkout. Today is our sale!
+- MySQL was stopped by the system because memory was used up {memory ; mysql|stopp*|kill*|used}
+- MySQL is running and its memory use was lowered {running|lowered|reduc*}
+- The server gets 8 GB more memory for the days of the sale {8 gb|more memory|upgrad*}
+
+## Service down after password change | PHP / Applications | medium | technical | agitated
+Since we changed the database password for security reasons our app is offline. That can't be the reason, can it?
+- It is the reason, the app still uses the old password in its .env file {old password|.env|env}
+- The new password was entered and the config cache was cleared {new password|cache ; clear*|enter*|updat*|password}
+- The app is online and logins were tested {online|tested|works}
+
+## Hypervisor failure | Hosting | expert | highly_technical | business_critical, technical
+Six of our VMs went offline at 14:02. Please confirm whether this is a host problem and what is lost.
+- The host node failed with a memory error at 14:02 {host|node ; memory|fail*|hardware}
+- All six VMs were started on another node at 14:09 {another node|other node|14:09|restarted|started}
+- The disks are on shared storage, so only data in memory was lost {shared storage|storage|no data|only}
+
+## SSH down after config change | Linux | medium | technical | agitated
+I changed the SSH port and restarted sshd, now nobody can connect. Please help, I'm locked out.
+- sshd listens on the new port 2222, but the firewall does not allow it {firewall|2222 ; port|allow*|open*|block*}
+- Port 2222 was opened and added to SELinux {opened|selinux|allow*}
+- Keep one session open while you change SSH settings {session open|second session|keep}
+
+## Backup server down for three days | Hosting | medium | technical | agitated, blaming_company
+I just noticed that there is no backup since three days. Your backup server is down and nobody told us!
+- The backup server was down because of a failed disk {disk ; fail*|backup}
+- It works again and a full backup of your server finished today {full backup|finished|works again|completed}
+- You now get a mail when a backup fails {mail|notif*|alert*}
+
+## Kernel update left server without network | Linux | hard | technical | business_critical
+After the reboot into the new kernel the server has no network interface at all, only lo.
+- The driver of the network card is not included in the new kernel {driver|module ; kernel|network|card}
+- The server was started with the previous kernel and is online {previous kernel|old kernel|online}
+- The kernel is kept back until the driver is available {kept back|exclude*|until|driver is available}
+
+## Half of the visitors see an error | Web Server | hard | technical | impatient, business_critical
+Some of our customers see a 502, others see the shop normally. It's random. Is the server down or not?
+- One of the two web servers is down, and the load balancer still sends visitors there {one of|web2|two ; load balancer|down|server*}
+- The broken server was taken out and all visitors reach the healthy one {taken out|remov*|healthy}
+- The health check was corrected, so this happens by itself next time {health check|automatic*|by itself}

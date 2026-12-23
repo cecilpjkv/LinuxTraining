@@ -5,6 +5,21 @@ import '@xterm/xterm/css/xterm.css'
 
 // Browser terminal: xterm.js <-> WebSocket <-> PTY in the lab. Reconnects by itself; the server keeps the shell and
 // replays the recent screen.
+const consoles = new Map(), saved = new Map()  // attempt -> its console; the last output stays when the console is gone
+
+// The last command on the screen that has output, together with that output.
+function readOutput(term) {
+  const buf = term.buffer.active, lines = []
+  for (let n = 0; n < buf.length; n++) {
+    const l = buf.getLine(n), text = l?.translateToString(true) || ''
+    if (l?.isWrapped && lines.length) lines[lines.length - 1] += text; else lines.push(text)
+  }
+  while (lines.length && (!lines[lines.length - 1].trim() || /[$#]\s*$/.test(lines[lines.length - 1]))) lines.pop()
+  const prompts = lines.flatMap((l, n) => (/[\])~]\s?[$#] \S/.test(l) ? [n] : []))
+  return lines.slice(Math.max(prompts.length ? prompts[prompts.length - 1] : 0, lines.length - 25)).join('\n').slice(0, 4000).trim()
+}
+export const lastOutput = id => (consoles.has(id) ? readOutput(consoles.get(id)) : saved.get(id) || '')
+
 export default function Terminal({ attemptId, enabled, node = '', grabFocus = true }) {
   const box = useRef(null)
   const focus = useRef(grabFocus) // on the desk a console may connect while the technician types somewhere else
@@ -53,7 +68,8 @@ export default function Terminal({ attemptId, enabled, node = '', grabFocus = tr
     const onResize = term.onResize(({ cols, rows }) => send({ type: 'resize', cols, rows }))
     const ro = new ResizeObserver(() => { try { fit.fit() } catch { /* hidden */ } })
     ro.observe(box.current)
-    return () => { for (const t of ['mousedown', 'dblclick', 'selectstart']) el.removeEventListener(t, block, true)
+    consoles.set(attemptId, term)
+    return () => { saved.set(attemptId, readOutput(term)); if (consoles.get(attemptId) === term) consoles.delete(attemptId); for (const t of ['mousedown', 'dblclick', 'selectstart']) el.removeEventListener(t, block, true)
       stopped = true; clearTimeout(timer); onSel.dispose(); onData.dispose(); onResize.dispose(); ro.disconnect(); ws && ws.close(); term.dispose() }
   }, [attemptId, enabled, node])
   return (

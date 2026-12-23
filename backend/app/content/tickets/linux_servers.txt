@@ -1,0 +1,259 @@
+# Problems on Linux servers. The format is explained in ../library.py.
+
+## Disk shows full after deleting logs | Linux | medium | technical | technical, impatient
+I deleted 30 GB of old logs on our server but df still says the disk is 100% full. Where did the space go?
+- A running process still holds the deleted log file open, so the space is not released {deleted|open file* ; process|holds|held|open}
+- lsof +L1 showed that rsyslogd keeps the 30 GB file open {lsof|rsyslog*}
+- rsyslog was restarted and the space is free again {restart* ; rsyslog*|service}
+
+## /boot partition full during update | Linux | easy | basic_technical | calm
+dnf update stops with "At least 85MB more space needed on the /boot filesystem". Is our server broken?
+- /boot is full because five old kernels are still installed {boot ; kernel*}
+- Old kernels were removed and only the last two are kept {old kernel*|remov*|two}
+- installonly_limit is set to 2 so that it does not fill up again {installonly_limit|limit*|not fill}
+
+## Server very slow every night at 2 am | Linux | medium | basic_technical | impatient, repeated_updates
+Every night around 2 am our server is so slow that the website times out. It has been like this for a week.
+- The backup job starts at 2 am and compresses the whole disk with high priority {backup* ; 2 am|night*|compress*|priorit*}
+- The backup now runs with nice and ionice so that websites come first {nice|ionice|lower priority|low priority}
+- Next night is checked with sar to confirm the load stays low {sar|check*|monitor*}
+
+## Cannot write files although disk has space | Linux | hard | technical | technical
+Our application gets "No space left on device" but df -h shows 40% free. Please explain.
+- The filesystem has no free inodes, df -i shows 100% {inode*}
+- Millions of small session files in /var/lib/php/session used them up {session* ; million*|small|files}
+- Old session files were deleted and a daily cleanup job was added {clean*|delet*|remov*}
+
+## systemd service stops after a few seconds | Linux | medium | technical | technical
+Our worker.service starts and then stops again, systemctl says "code=exited, status=203/EXEC". What does it mean?
+- Status 203/EXEC means systemd could not execute the program in ExecStart {203|exec* ; execut*|execstart|program|start}
+- The script has Windows line endings, so its first line is not a valid interpreter {line ending*|windows|crlf|interpreter}
+- The file was converted with dos2unix and the service runs {dos2unix|convert* }
+
+## Service hits start limit | Linux | medium | technical | impatient
+systemctl start says "Start request repeated too quickly" and now I can't start our API at all.
+- systemd blocked the unit after too many failed starts in a short time {start limit|too many|failed start*|repeated}
+- The real error is a missing environment file in the journal {environment|env ; missing|file}
+- The file was restored, then systemctl reset-failed and start were run {reset-failed|reset|restor*}
+
+## Users get Permission denied after home move | Linux | hard | highly_technical | technical
+We moved /home to a new disk with cp -r. Now SSH keys and some scripts give Permission denied.
+- cp -r did not keep the owners, modes and SELinux labels {owner*|permission*|mode* ; keep|preserv*|copy|copied|cp|lost}
+- The owners were corrected and restorecon -R /home was run {restorecon|owner*}
+- For the next move rsync -aAX should be used {rsync}
+
+## sudo asks for a password that does not work | Linux | easy | basic_technical | confused
+sudo on our server says my password is wrong but I can log in with my SSH key. What password does it want?
+- sudo asks for the password of your Linux user, not for the key passphrase {password ; user|account|not the key|passphrase}
+- This account never had a password because it was created with a key only {never|no password|key only|without}
+- A new password can be set, or a sudo rule without password for this user {passwd|set a password|new password|nopasswd|rule}
+
+## High load from many find processes | Linux | medium | technical | agitated
+Load is over 30 on an 8 core machine and I see dozens of find commands. Who is starting them?
+- A cron job runs every minute and scans the whole disk, and each run takes longer than a minute {cron* ; minute|overlap*|scan*}
+- The runs pile up, so the old processes were stopped {pile|stopp*|kill*|old process*}
+- The job now uses flock and runs once per hour {flock|lock|hour*}
+
+## Memory almost full but nothing is running | Linux | easy | basic_technical | confused
+free shows that 14 of 16 GB memory are used, but our programs only need 3 GB. Do we have a leak?
+- Linux uses free memory as disk cache, that is normal {cache ; normal|linux|disk|free}
+- The available column shows 12 GB that programs can use at any time {available ; 12|column|use}
+- No upgrade is needed as long as swap is not used {no upgrade|not need*|swap}
+
+## Clock is wrong after VM was resumed | Linux | easy | technical | normal
+Our VM's clock is 12 minutes behind since the maintenance. Two factor logins fail because of it.
+- chronyd was stopped, so the clock was not corrected after the VM was resumed {chrony*|ntp ; stop*|not run*|clock|correct*}
+- chronyd is enabled and the time was stepped with chronyc makestep {makestep|enabled|step*}
+- Two factor codes depend on the time and work again {two factor|2fa|code* ; time|again|work*}
+
+## Cron mail says command not found | Linux | easy | technical | normal
+My cron job mails me "node: command not found", but when I run the same script in SSH it is fine.
+- cron uses a very short PATH that does not contain the node directory {path ; cron}
+- node is installed in /usr/local/bin {/usr/local/bin|usr/local/bin}
+- Use the full path in the script or set PATH at the top of the crontab {full path|absolute path|set path|crontab}
+
+## RAID degraded mail | Linux | hard | technical | business_critical
+I got a mail "DegradedArray event on /dev/md0". Is our data lost? This is our main server.
+- No data is lost, the RAID 1 runs on the remaining disk {no data|not lost|data is safe|safe}
+- Disk sdb failed with read errors and has to be replaced {sdb|disk ; replac*|fail*}
+- The replacement is planned for tonight and the rebuild takes about 4 hours {tonight|rebuild*|4 hours}
+
+## Too many authentication failures | Linux | easy | technical | impatient
+ssh says "Too many authentication failures" before it even asks me for a password.
+- Your SSH agent offers more keys than the server allows in one try {agent|many keys|more keys|keys}
+- MaxAuthTries on the server is 6 {maxauthtries|6|limit*}
+- Use ssh -o IdentitiesOnly=yes with the right key {identitiesonly|right key|-i}
+
+## Server lost its default route | Linux | hard | technical | business_critical
+After we added a second network card the server can't reach the internet, but the local network works.
+- The second interface got its own default gateway, and packets leave through the wrong card {gateway|default route ; second|wrong|two}
+- The gateway was removed from the second connection with nmcli {nmcli|remov*}
+- Outgoing traffic and DNS were tested and work {test*|work* ; dns|outgoing|traffic|internet}
+
+## DNS lookups take 5 seconds | Linux | medium | technical | technical
+Every curl from our server takes exactly 5 seconds longer than it should. The network itself is fast.
+- The first nameserver in /etc/resolv.conf does not answer, so every lookup waits for a timeout {resolv.conf|nameserver ; timeout|answer*|wait*|first}
+- The dead nameserver was replaced with a working one {replac*|remov*|chang*}
+- Lookups now take a few milliseconds {millisecond*|ms|fast}
+
+## Package update has conflicts | Linux | medium | technical | impatient
+dnf update fails: "package php-common from remi conflicts with php-common from appstream". What do I do?
+- PHP comes from two repositories, Remi and AppStream, that do not fit together {two repo*|repositor* ; remi|appstream}
+- The Remi module stream for PHP 8.2 was enabled and the AppStream one reset {module ; remi|enable*|reset}
+- The update went through and the websites were checked {update ; went|done|complete*|checked|success*}
+
+## Broken packages on Ubuntu | Linux | medium | basic_technical | confused
+apt says "dpkg was interrupted, you must manually run dpkg --configure -a". I'm afraid to break something.
+- An earlier update was interrupted, probably by a closed SSH window {interrupt*|closed|earlier update}
+- dpkg --configure -a finishes the half-installed packages and is safe {configure|finish* ; safe|package*|dpkg}
+- Run updates in screen or tmux so that they survive a lost connection {screen|tmux}
+
+## Log file grows by gigabytes per day | Linux | medium | technical | impatient
+/var/log/messages grows about 3 GB a day and I have to empty it by hand. Please stop this.
+- One container prints debug output that goes to syslog {debug ; container|syslog|output}
+- Its log level was changed from debug to warning {log level|warning}
+- logrotate now rotates the file daily and by size {logrotate|rotat*}
+
+## Kernel panic after fstab change | Linux | hard | technical | agitated, business_critical
+We added a disk to fstab and after the reboot the server hangs in emergency mode. We need it back quickly.
+- The new line in /etc/fstab has a wrong UUID, so the boot waits for a disk that does not exist {fstab ; uuid|wrong|disk}
+- The line was corrected in the rescue console and the server boots {correct*|fixed|boot*}
+- The option nofail lets the server start even if this disk is missing {nofail}
+
+## Swap is used although memory is free | Linux | medium | technical | technical
+Our server has 10 GB free memory but 2 GB of swap are used. Should I be worried?
+- Linux moved pages that were not used for a long time to swap, that is harmless {harmless|normal|not used|unused|no problem}
+- vmstat shows no swap in or swap out right now {vmstat|swap in|no swap|si}
+- vm.swappiness can be lowered to 10 if you prefer {swappiness}
+
+## User cannot use docker | Linux | easy | technical | normal
+Our developer gets "permission denied while trying to connect to the Docker daemon socket". He is in the wheel group.
+- Only root and members of the docker group may use the Docker socket {docker group|group docker|group}
+- The user was added to the docker group and has to log in again {log in again|login again|new login|added|usermod}
+- Members of this group are practically root, so only trusted people should get it {root|trust*}
+
+## Container filled the disk | Linux | medium | technical | impatient
+Our disk is full and /var/lib/docker has 120 GB. Can I just delete this folder?
+- Do not delete the folder, running containers and volumes live there {not delete|don't delete|do not|volume*}
+- Old images and stopped containers use most of the space and were removed with docker image prune {prune|old images|unused images}
+- Container logs are limited with max-size now {max-size|limit* ; log*}
+
+## NFS share hangs | Linux | hard | highly_technical | technical, impatient
+Since this morning every ls in /mnt/share hangs and I can't even kill the processes.
+- The NFS server was rebooted and its export was not started, so clients wait for ever {nfs ; export*|server|reboot*}
+- The export is back and the hanging processes continue {export*|back|continu*}
+- A timeout for this mount avoids that everything blocks next time {timeout|timeo|soft|autofs}
+
+## Firewall rule gone after reboot | Linux | easy | technical | agitated
+I opened port 8443 last week, it worked, and after today's reboot it's closed again. Why?
+- The rule was added without --permanent, so it only lived until the reboot {permanent ; reboot|rule|only|runtime}
+- The port was opened permanently and firewalld was reloaded {reload*|opened}
+- firewall-cmd --list-ports shows 8443 again {8443|list-ports}
+
+## Port already in use | Linux | easy | technical | normal
+Our app can't start: "bind: address already in use" on port 8080. Nothing should be running there.
+- An old copy of the app was still running and listening on port 8080 {old|still running|another ; 8080|process|copy|listen*}
+- ss -tlnp shows which process uses a port {ss|netstat|lsof}
+- The old process was stopped and the app started {stopp*|kill* ; start*|app|process}
+
+## Journal uses 4 GB | Linux | easy | technical | calm
+Can I safely clean up /var/log/journal? It has 4 GB on a small server.
+- Yes, use journalctl --vacuum-size=500M instead of deleting the files by hand {vacuum*|journalctl}
+- SystemMaxUse in journald.conf limits the size in the future {systemmaxuse|limit*|journald.conf}
+- The logs of the last weeks stay available {last weeks|stay|keep|remain|available}
+
+## Server clock in UTC, reports one hour late | Linux | easy | basic_technical | confused
+Since the end of October our daily report comes one hour later than before. Nobody changed anything.
+- The server runs in UTC, and your local time changed from summer to winter time {utc ; winter|summer|local time}
+- Set the timezone with timedatectl, or use CRON_TZ for this job {timedatectl|cron_tz|timezone}
+- After a timezone change crond has to be restarted {restart*|crond}
+
+## Postfix queue full of root mails | Email | medium | technical | impatient
+mailq on our server shows 45,000 mails to root. Is somebody sending spam through us?
+- It is not spam, a cron job writes an error every minute and mails it to root {cron* ; error*|minute|not spam}
+- The path in the cron job was corrected and the old mails were removed from the queue {correct*|fixed|remov* ; queue|path|mails}
+- An alias sends root mails to a mailbox somebody reads {alias|aliases|forward*}
+
+## MariaDB does not start after disk was full | Database | hard | technical | business_critical, impatient
+The disk ran full last night. We made space, but MariaDB still does not start and the shop is offline.
+- MariaDB could not finish writing its Aria log when the disk was full {aria|log ; disk|full|writ*}
+- The damaged aria_log files were moved away after a full copy of the data directory {copy|backup|moved}
+- MariaDB runs and all tables were checked {check*|tables|runs}
+
+## Too many open files in nginx | Web Server | medium | technical | impatient
+nginx writes "accept4() failed (24: Too many open files)" and some visitors get errors at noon.
+- nginx reached its limit of 1024 open files per worker {1024|limit* ; open files|file*|worker*}
+- worker_rlimit_nofile and worker_connections were raised {worker_rlimit_nofile|worker_connections|raised|increas*}
+- nginx was reloaded without downtime {reload*|no downtime|without downtime}
+
+## SSH login takes 30 seconds | Linux | medium | technical | impatient
+Every SSH login needs 30 seconds until the prompt appears. After that everything is fast.
+- sshd tries to resolve your IP address to a name and the lookup times out {resolv*|lookup|reverse|dns|usedns}
+- UseDNS is set to no {usedns}
+- Logins now take less than a second {second|fast|quick*}
+
+## File cannot be deleted even as root | Linux | medium | technical | confused
+rm says "Operation not permitted" for one file, and I am root! How is this possible?
+- The file has the immutable attribute, lsattr shows an i {immutable|lsattr|attribute}
+- chattr -i removes the attribute, then the file can be deleted {chattr}
+- Somebody set it on purpose, so check first why it is there {on purpose|check first|why|who}
+
+## Server swaps and dies when backup runs | Linux | hard | technical | agitated, repeated_updates
+Third night in a row that MySQL was killed during the backup. Please find a real solution this time.
+- The backup tool loads whole tables into memory and the kernel stopped MySQL because memory ran out {memory ; backup|oom|kernel|kill*}
+- mysqldump now runs with --single-transaction --quick {quick|single-transaction}
+- The first run was watched and memory stayed below 60% {60|watch*|monitor*|memory stayed}
+
+## Certificate renewal does not reload nginx | Web Server | medium | technical | impatient
+certbot renewed our certificate yesterday, but visitors still see the old one that expires tomorrow.
+- nginx still uses the old certificate in memory because it was not reloaded {reload* ; nginx|old|memory}
+- nginx was reloaded and serves the new certificate {new certificate|reload*}
+- A deploy hook in certbot reloads nginx after every renewal {hook}
+
+## Rsync deletes files on target | Linux | medium | technical | agitated
+Our rsync backup removed files on the backup server that we still needed! Why did it do that?
+- The job runs with --delete, which removes everything that no longer exists at the source {delete ; remov*|source|exist*}
+- The files were restored from the snapshot of the backup server {restor*|snapshot}
+- The job now keeps old versions with --backup-dir {backup-dir|old versions|versions}
+
+## Network speed only 100 Mbit | Linux | medium | technical | technical
+We pay for a 1 Gbit port but iperf never shows more than 94 Mbit/s.
+- The network card negotiated only 100 Mbit with the switch {100|negotiat* ; switch|mbit|card|link}
+- ethtool shows the speed, and a damaged cable was the reason {ethtool|cable}
+- The cable was replaced and the link runs at 1000 Mbit {replac*|1000|1 gbit|gigabit}
+
+## Apache children segfault | Web Server | hard | highly_technical | technical, impatient
+Since yesterday the Apache error log is full of "child pid exit signal Segmentation fault (11)". Pages load only sometimes.
+- The crash comes from the opcache extension after the PHP update {opcache|php ; crash*|extension|update*}
+- PHP was set back to the previous version and the crashes stopped {previous|downgrad*|roll* back|set back}
+- We watch the PHP bug and update again when it is fixed {bug|update again|fixed version|watch}
+
+## Out of PIDs on container host | Linux | expert | highly_technical | technical
+fork: Cannot allocate memory, although 50 GB RAM are free on the host.
+- The limit is not memory, the kernel has no free process IDs (kernel.pid_max 32768) {pid_max|process id*|pids}
+- One container creates thousands of zombie processes because nothing collects them {zombie* }
+- The container now starts with --init and the limit was raised {init|raised}
+
+## Server time jumps break cluster | Linux | expert | highly_technical | technical, business_critical
+Our three database nodes keep losing quorum for a few seconds. The logs show clock jumps on node 2.
+- Node 2 got its time from two sources at once, the hypervisor and chrony {two|both|hypervisor ; time|chrony|source*}
+- The time sync of the hypervisor was turned off for this VM {turned off|disabled ; hypervisor|sync|vm}
+- The cluster has been stable since then {stable|quorum}
+
+## LVM volume needs more space | Linux | medium | technical | normal
+Our /data volume is at 95%. The disk in the VM was already enlarged by you. What is missing?
+- The new space is on the disk, but the partition and LVM do not use it yet {partition|lvm ; not use|yet|space|new}
+- growpart, pvresize and lvextend -r were run {growpart|pvresize|lvextend}
+- /data now has 200 GB and nothing had to be stopped {200|no downtime|nothing|online}
+
+## Failed to mount read-only disk | Linux | hard | technical | agitated
+Our website can't save anything any more: "Read-only file system". Nothing was changed by us!
+- The kernel found errors on the disk and switched it to read-only to protect the data {error*|kernel ; read-only|protect*}
+- The filesystem was repaired with fsck from the rescue system {fsck|repair*}
+- The disk is monitored with SMART, and we replace it if new errors appear {smart|replac*|monitor*}
+
+## Mail from server has wrong hostname | Email | easy | technical | normal
+Mails from our server come from root@localhost.localdomain and many receivers refuse them.
+- The server has no real hostname, so Postfix uses localhost.localdomain {hostname ; postfix|localhost*|real|no}
+- The hostname and myhostname in Postfix were set to srv1.example.com {myhostname|set}
+- Reverse DNS points to the same name {reverse dns|ptr|rdns}

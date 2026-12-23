@@ -8,11 +8,13 @@ from ...content.characters import CHARACTERS
 from ...content.ratings import CLOSING, REASONS
 from ...models import Shift, WorkItem
 from .. import written
-from . import owner
+from . import owner, proof
 
 PASS = 70  # percent of a check
 CHECKS = {"response": "Initial response given in time", "resolution": "Correct resolution given", "server": "Server fixed",
-          "language": "Language correct", "questions": "Client's questions answered"}
+          "language": "Language correct", "questions": "Client's questions answered", "information": "Asked for the right information", "wording": "Own words, easy to understand", "proof": "Proof of the fix"}
+WORDED = ("steps", "server", "chat")  # kinds whose replies a client reads
+WORDING = {"robotic": "Sounds like a chatbot", "technical": "Too technical for this client"}
 RESOLUTION = {"technical", "root_cause", "safe_resolution", "permanent_fix", "note"}  # categories that say what was solved
 DELAY_MIN, DELAY_SHARE = 3, 1 / 3  # the owner complains about delay from this many late items and this share of all
 
@@ -41,6 +43,14 @@ def qa(item: WorkItem, first: float) -> list[dict]:
     out["language"] = language(said, item.content)
     if r.get("asks"):
         out["questions"] = sum(a["percent"] for a in r["asks"]) / len(r["asks"])
+    evidence = next((c for c in r.get("categories", []) if c["key"] == "evidence_gathering"), None)
+    if r.get("info") or evidence:
+        out["information"] = r["info"]["percent"] if r.get("info") else 100 * evidence["points"] / evidence["max"]
+    if item.kind in WORDED and said:
+        out["wording"] = max(0, 100 - 50 * len(item.state.get("wording", {})))
+    if item.outcome == "resolved" and proof.needed(item):
+        asked = any(a["kind"] == "proof" for a in item.state.get("asks", []))
+        out["proof"] = 0 if not proof.given(item) else 50 if asked else 100  # 50: only after the client had asked for it
     return [{"key": k, "label": CHECKS[k], "percent": round(out[k]), "passed": out[k] >= PASS} for k in CHECKS if k in out]
 
 
@@ -64,7 +74,7 @@ def rate(item: WorkItem) -> dict:
     """The client's own view: 1 to 5 stars and a comment with the reasons."""
     r, bad, good = item.result, [], []
     who = CHARACTERS[item.content.get("character", "simple")]
-    if item.outcome in ("missed", "left"):
+    if item.outcome in ("missed", "left", "cancelled"):
         bad, stars = [item.outcome], 1
     else:
         if item.outcome != "resolved" or item.quality < 30:
@@ -75,6 +85,8 @@ def rate(item: WorkItem) -> dict:
             good.append("solved")
         if r.get("violations"):
             bad.append("rude")
+        wording = list(item.state.get("wording", {}))
+        bad += wording
         asks = r.get("asks", [])
         if any(not a["percent"] for a in asks):
             bad.append("unanswered")
@@ -91,14 +103,16 @@ def rate(item: WorkItem) -> dict:
         if item.outcome == "resolved" and item.result["late"]:
             bad.append("late")
         stars = 1 + round(4 * ((1 - who["speed"]) * item.quality + who["speed"] * item.timeliness + who["bonus"]) / 100)
-        stars -= ("rude" in bad) + ("follow_ups" in bad)
+        stars -= ("rude" in bad) + ("follow_ups" in bad) + bool(wording)
         if "unsolved" in bad:
             stars = min(stars, 2)
         elif bad:
             stars = min(stars, 4)
+        if item.outcome == "resolved" and proof.needed(item) and not proof.given(item):
+            bad, stars = ["no_proof", *bad], 1
         stars = max(1, min(5, stars))
     if "follow_ups" in bad:  # what annoyed them most comes right after an unsolved problem
-        bad.sort(key=lambda k: {"unsolved": 0, "follow_ups": 1}.get(k, 2))
+        bad.sort(key=lambda k: {"no_proof": 0, "unsolved": 0, "robotic": 1, "technical": 1, "follow_ups": 1}.get(k, 2))
     reasons = bad[:2] if stars <= 2 else good[:1] + bad[:1] if bad else good[:2]
     return {"stars": stars, "comment": " ".join([REASONS[k] for k in reasons] + [CLOSING[stars]]),
             "client": f"{who['label']} client, {who['about']}", "follow_ups": follow_ups(item)}
@@ -110,12 +124,16 @@ def _handling(i: WorkItem) -> str | None:
         return "I wrote to you and you did not answer me." if i.outcome == "missed" or not i.first_reply_at else None
     if i.outcome == "left":
         return f"{client} gave up in {no} because nobody answered."
+    if i.outcome == "cancelled":
+        return f"{client} cancelled because {no} was not solved."
     if not i.first_reply_at:
         return f"Nobody took care of {no}" + (f" from {client}." if client else ".")
     if r.get("violations"):
         return f"The tone towards {client} in {no} was not acceptable."
     if i.outcome != "resolved":
         return f"{no} was left unfinished."
+    if i.outcome == "resolved" and proof.needed(i) and not proof.given(i):
+        return f"{client} says you are lying in {no}: you sent no proof that it was fixed."
     if any(c["key"] == "server" and not c["passed"] for c in r.get("qa", [])):
         return f"{no} was closed although the server was not repaired properly."
     if (r.get("rating") or {}).get("stars", 5) <= 2:
@@ -143,7 +161,7 @@ def late(items: list[WorkItem]) -> tuple[int, int]:
 
 
 def complaints(shift: Shift) -> list[dict]:
-    """The owner's complaints about finished work: [{kind: handling|escalation|delay, text}]."""
+    """The owner's complaints about finished work: [{kind: handling|escalation|wording|delay, text}]."""
     done = [i for i in shift.items if i.status == "closed" and i.score is not None]
     out = []
     for i in done:
@@ -151,6 +169,9 @@ def complaints(shift: Shift) -> list[dict]:
         text = _escalation(i) if mine else _handling(i)
         if text:
             out.append({"kind": "escalation" if mine else "handling", "text": text})
+        if i.state.get("wording"):
+            fault = " and ".join(owner.FAULTS[k] for k in owner.FAULTS if k in i.state["wording"])
+            out.append({"kind": "wording", "text": f"{i.customer_name} complained about your wording in {owner.number(i)}: it {fault}. I raised this to management."})
         if any(a.get("unapproved") for a in i.state.get("asks", [])):
             out.append({"kind": "escalation", "text": f"You decided a request in {owner.number(i)} yourself instead of asking me."})
     if shift.status != "active":

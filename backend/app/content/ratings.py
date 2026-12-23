@@ -3,6 +3,10 @@
 REASONS = {
     "missed": "Nobody ever answered me.",
     "left": "I gave up because I was left waiting in the chat.",
+    "no_proof": "The technician claimed that it was fixed and could not prove it. I was lied to.",
+    "cancelled": "It was not fixed in time, so I cancelled.",
+    "robotic": "The answers sounded like a chatbot and not like a person.",
+    "technical": "The answers were too technical for me.",
     "unsolved": "My problem was not solved.",
     "partly": "The answer I got was incomplete.",
     "rude": "I did not like the way I was spoken to.",

@@ -1,0 +1,67 @@
+# Network tests: ping, mtr, blocked addresses, resolvers.
+
+## Connection to the server is bad | Linux | hard | technical | impatient
+The connection to our server is bad. Fix your network.
+?! server = fra2.gamehub.example, 203.0.113.140.
+?! logs = Here is mtr: hop 1 to 6 have 0% loss. Hop 7, core3.transit.example, has 38% loss, and every hop after it too, the server as well.
+? when = Since about 18:00, every evening this week.
+? scope = Players from two providers in the south. The others are fine.
+? ip = I test from 198.51.100.7.
+- The loss starts at hop 7, at the carrier core3.transit.example, and goes on to the server {hop 7|core3*|carrier|transit* ; loss|packet*}
+- We moved the traffic to another carrier and opened a case with the first one {another|other|rerout*|moved ; carrier|route|traffic|provider}
+- Send us an mtr in both directions if it comes back {mtr ; both|back|again|send}
+
+## Ping test fails | Linux | easy | basic_technical | normal
+Ping to our server doesn't work. Is the server down?
+?! server = 203.0.113.55, the server for lager-wolf.example.
+?! error = "Request timed out", four times.
+?! scope = The website and the mail work, that's strange.
+? when = I tried it an hour ago and now.
+? change = You installed a new firewall for us on Monday.
+- The server is running, only ping is blocked by the new firewall {firewall|blocked|icmp ; ping|icmp|running}
+- We allowed ping again for your monitoring {allow*|open*|enabled ; ping|icmp}
+- Test a service like the website and not only ping {website|service|port|curl ; test|not only|check}
+
+## Loss in the middle of mtr | Linux | medium | technical | demanding
+Your network loses 80% of the packets! I have proof.
+?! logs = mtr: hop 5 edge2.isp.example 80% loss, hop 6 to 9 0% loss, last hop 203.0.113.18 0% loss, 14 ms.
+?! server = 203.0.113.18, vps18.
+? error = No, everything works. I just saw it in the test.
+? when = The test is from today, 10:30.
+? scope = Nobody complained yet.
+- Hop 5 only answers few test packets, it still forwards all the real traffic {hop 5|router|limit* ; answer*|forward*|limit*|only}
+- The last hop has 0% loss, so the connection to your server is fine {last|0% ; loss|fine|server|hop}
+- Loss is real only if it continues to the last hop {continue*|goes on|all following|last hop}
+
+## We are blocked | Security | medium | non_technical | agitated
+Nobody in our office can open our website. You blocked us!
+?! ip = The page says our address is 192.0.2.88.
+?! domain = www.steuerbuero-ott.example.
+? scope = Everybody in the office. With my phone without WLAN it works.
+? change = We have a new scanner. It sends mails with a password from an old list.
+? when = Since 9 o'clock.
+- The firewall blocked your office address because the scanner used a wrong mail password {block* ; scanner|password|firewall|login*}
+- We removed the block, please correct the password in the scanner {remov*|unblock* ; password|scanner|correct}
+- Otherwise the address is blocked again after a few minutes {again|otherwise ; block*|minutes}
+
+## Website opens only for some people | DNS | hard | technical | normal
+Some customers can open our website, others can't. We changed the server yesterday.
+?! domain = www.bergsport-alm.example.
+?! dns = dig @8.8.8.8 gives the new address 203.0.113.61. dig @resolver.isp.example still gives the old one, 198.51.100.61. The TTL is 86400.
+? when = We changed the A record yesterday at 16:00.
+? scope = Customers of one internet provider mostly.
+? error = They see "site not found" from the old server.
+- The provider's resolver still has the old address in its cache because the TTL is 24 hours {resolver|cache* ; old|ttl|24|86400}
+- Leave a forward from the old server to the new one until this evening {old server|forward*|redirect*|proxy ; until|evening|new|today}
+- Lower the TTL to 300 a day before the next move {ttl ; 300|lower|before|next}
+
+## Server cannot resolve names | DNS | hard | technical | technical
+Name resolution on our server fails every now and then.
+?! server = api7.reisewelt.example, Ubuntu 24.04.
+?! logs = resolvectl status: DNS Servers 10.0.0.2 10.0.0.3. dig @10.0.0.2 works, dig @10.0.0.3 says "connection timed out; no servers could be reached".
+? when = Since the maintenance on Sunday.
+? scope = About every second request takes 5 seconds longer.
+? change = One of our resolvers was replaced on Sunday.
+- The second resolver 10.0.0.3 does not answer, so every second request waits {10.0.0.3|second resolver ; answer*|wait*|timeout|not reach*|down}
+- We replaced it with the new resolver in netplan {new|replaced|removed ; resolver|netplan|dns}
+- Monitor every resolver on its own {monitor*|alert*|check* ; resolver*|each|every}
