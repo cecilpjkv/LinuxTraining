@@ -1,0 +1,211 @@
+# cPanel and WHM.
+
+## cPanel login page does not open | Hosting | easy | basic_technical | impatient
+I can't open cPanel at https://example.com:2083, the browser just waits. My website works.
+- Your network blocks port 2083 {2083 ; block*|network|firewall|office}
+- https://cpanel.example.com uses the normal port 443 and works everywhere {cpanel.example.com|443|proxy subdomain|subdomain}
+- Our server and your account are fine {server|account ; fine|working|online|ok}
+
+## WHM shows license expired | Hosting | medium | technical | business_critical, agitated
+WHM says "Your license has expired" and we can't manage any of our 60 accounts!
+- The license is paid, but the server's outgoing IP changed and the license belongs to the old one {ip|address ; license|changed|old}
+- The license was moved to the new IP and /usr/local/cpanel/cpkeyclt was run {cpkeyclt|moved|new ip}
+- Websites and mail were working the whole time {website*|mail ; working|running|whole time|not affected}
+
+## AutoSSL does not renew | Web Server | medium | basic_technical | impatient
+My website shows a certificate warning. I thought AutoSSL in cPanel does this automatically?
+- AutoSSL failed because the domain has a redirect that also catches the .well-known folder {well-known|redirect ; autossl|fail*|redirect|catch*}
+- The folder is now excluded from the redirect in .htaccess {htaccess|exclud*}
+- AutoSSL was started again and the certificate is valid {valid|issued|new certificate}
+
+## Addon domain shows the main site | Hosting | easy | basic_technical | confused
+I created a second domain in cPanel, but it shows my first website instead.
+- The document root of the new domain points to public_html {document root|public_html ; point*|wrong|folder|document}
+- It was changed to its own folder in Domains {own folder|separate folder|changed|domains}
+- Please upload the new site to this folder {upload ; folder|site}
+
+## Email account over quota in cPanel | Email | easy | non_technical | non_technical, impatient
+Customers tell me my mailbox is full, but I have deleted lots of mails!
+- The deleted mails are still in the trash folder and count {trash|deleted ; count|full|folder|still}
+- The trash was emptied and 1.4 GB are free {emptied|1.4|free}
+- Email Accounts in cPanel shows and changes the limit of a mailbox {email accounts|limit|quota}
+
+## PHP version changed for one site only | PHP / Applications | easy | technical | normal
+We need PHP 8.2 for shop.example.com, but our old site must stay on 7.4. Is this possible in cPanel?
+- Yes, MultiPHP Manager sets the version for every domain {multiphp}
+- shop.example.com runs on 8.2 now and the old site stays on 7.4 {8.2 ; 7.4}
+- Settings such as memory_limit are in the MultiPHP INI Editor {ini editor|memory_limit|ini}
+
+## cPanel backup fails | Hosting | medium | technical | impatient
+WHM sends "Backup failed: /backup is 98% full" every night. What should we do?
+- Old backups of deleted accounts still use 180 GB {deleted accounts|old backup*|180}
+- They were removed and the retention was set to 5 daily backups {retention|5 daily|remov*}
+- Last night's backup went through for all accounts {all accounts|success*|went through|complet*}
+
+## Exim queue is full of spam | Email | hard | technical | agitated, business_critical
+Our mails arrive hours late. WHM shows 30,000 mails in the queue!
+- A hacked contact form in the account "greenbay" sent spam {greenbay|contact form|script|hacked ; spam|account|form|sent}
+- The form was blocked and the spam was removed from the queue {block*|disabled ; queue|removed|spam}
+- Exim now limits the mails per hour for every domain {limit* ; hour|domain|mails}
+
+## CSF blocked our customer | Security | easy | technical | impatient
+One of our customers can't open any site on our cPanel server. Their IP is 198.51.100.44.
+- CSF blocked the address after too many failed mail logins {csf|firewall ; block*|failed|login*}
+- csf -dr removed the block {csf -dr|unblock*|remov*}
+- An old password in a phone caused the failed logins {phone|old password|password}
+
+## Account suspended for disk usage | Hosting | easy | non_technical | angry
+Why did you suspend my cPanel account? All my mails and my site are gone!
+- Nothing is gone, the account was suspended because its disk space was over the limit {nothing|not gone|not lost|safe ; limit|over|disk|suspend*}
+- An error_log file of 15 GB filled it {error_log|error log|15 gb}
+- The file was removed and the account is active again {active|unsuspend*|online ; again|removed|account}
+
+## cPanel shows wrong disk usage | Hosting | easy | basic_technical | confused
+cPanel says I use 9 GB but the File Manager shows only 3 GB. Which one is right?
+- Both are right, mails and databases count too {mail* ; database*|count}
+- 6 GB are mails in the folder mail {6 gb|mail folder|mail}
+- Disk Usage in cPanel shows the size per folder {disk usage}
+
+## MySQL database cannot be created | Database | easy | basic_technical | impatient
+cPanel says I have reached the maximum number of databases. I need one more for our forum.
+- Your package allows 5 databases and all 5 are in use {5|five|limit ; database*|package}
+- Two of them are not used by any website, please check whether they can go {two|not used|unused}
+- A bigger package allows 20 databases {bigger package|upgrad*|20}
+
+## Remote MySQL access refused | Database | medium | technical | impatient
+Our accounting tool can't connect to the database of our cPanel account from our office.
+- Remote access is allowed only for addresses that are listed in Remote MySQL {remote mysql|remote database|remote access ; listed|allow*|address*}
+- Your office address was added {office ; added|address|ip}
+- Port 3306 is open for this address only {3306}
+
+## Restore one account from WHM backup | Hosting | medium | technical | agitated
+A client's cPanel account was terminated by mistake. Please bring it back, he has 20 mailboxes!
+- The account was restored with WHM's Backup Restoration from last night {restor* ; backup|last night|whm}
+- All 20 mailboxes, the databases and the DNS zone are back {20|mailbox* ; dns|database*|back|all}
+- Mails that arrived since the backup are not included {since|not included|today|after the backup}
+
+## 500 error after changing PHP handler | Web Server | medium | technical | business_critical
+Since I switched the PHP handler in WHM from CGI to suPHP several sites give error 500.
+- suPHP refuses files and folders with write access for others {suphp|write access|writable|permission* }
+- The permissions were set to 755 for folders and 644 for files {755 ; 644}
+- php_value lines in .htaccess were moved to the INI editor {php_value|htaccess|ini}
+
+## DNS zone missing in cPanel | DNS | medium | basic_technical | confused
+The Zone Editor in cPanel is empty for my domain and my website does not open.
+- The zone file was missing on the nameserver after the move {zone ; missing|move|nameserver}
+- It was created again with the records for website and mail {created|restored ; record*|website|mail}
+- The domain should work everywhere within an hour {hour|soon}
+
+## cPanel update failed | Linux | hard | technical | technical
+upcp fails every night with "Cannot upgrade: unsupported operating system". We run CentOS 7.
+- New cPanel versions no longer support CentOS 7 {centos 7|centos ; no longer|not support*|unsupported|support*}
+- We suggest a new server with AlmaLinux 9 {almalinux ; new server|9}
+- The accounts can be moved with the Transfer Tool one after another {transfer tool|transfer}
+
+## Transfer Tool stops with an error | Hosting | hard | technical | impatient
+WHM Transfer Tool copies 38 of 40 accounts. Two stop with "database already exists".
+- The new server already has databases with the same names from an earlier test {earlier|test ; database*|same name*|already}
+- The old test databases were renamed after a backup {renamed|backup|remov*}
+- The last two accounts were transferred and checked {two|last|all 40|40 ; transfer*|checked}
+
+## Mail from website goes to spam in cPanel | Email | medium | basic_technical | agitated
+Every mail from our shop lands in the spam folder. In cPanel everything is green!
+- SPF is right, but the DKIM record in DNS is an old one {dkim ; old|wrong|record|key}
+- The key from Email Deliverability in cPanel was entered at your DNS provider {email deliverability|dns provider|new key|entered}
+- Test mails to Gmail arrive in the inbox now {inbox|gmail|test*}
+
+## Webmail does not open | Email | easy | non_technical | non_technical, impatient
+I click on Check Email in cPanel and only get "The connection was reset".
+- The mail program Roundcube had a problem with its database {roundcube|database}
+- Its database was repaired and webmail opens again {repair*|fixed ; webmail|opens|again|database}
+- Your mails were not affected {not affected|not lost|safe|mails}
+
+## Too many processes in shared cPanel account | Hosting | medium | basic_technical | agitated
+My site shows "508 Resource Limit Is Reached" many times a day. My visitors run away!
+- Your account reaches the limit of 20 processes at the same time {limit ; process*|20|resource}
+- A search bot opened hundreds of calendar pages per minute {bot|calendar}
+- The bot was limited in robots.txt and .htaccess {robots.txt|htaccess|block*|limited}
+
+## Cannot delete a folder in File Manager | Hosting | easy | non_technical | confused, non_technical
+There is a folder "cache_old" in the cPanel File Manager and I can't delete it. It only says failed.
+- The folder belongs to another user of the server {belong*|owner|owned ; user|root|nobody|folder}
+- The owner was corrected and the folder is deleted {correct*|deleted|removed}
+- Your other files were checked and are in order {other files|checked|in order}
+
+## Cron job in cPanel never runs | Linux | easy | basic_technical | confused
+I added a cron job in cPanel for php backup.php but nothing happens.
+- The job needs the full path to PHP and to the file {full path|path}
+- The right line is /usr/local/bin/php /home/user/public_html/backup.php {usr/local/bin/php|public_html/backup.php}
+- Enter your address under Cron Email to see errors {cron email|email|mail}
+
+## Subdomain has no SSL | Web Server | easy | basic_technical | impatient
+blog.example.com says not secure, but www.example.com is fine. Both are in the same cPanel.
+- The subdomain had no DNS record when AutoSSL ran, so it was left out {dns|autossl ; record|left out|not include*|ran}
+- AutoSSL was run again and the certificate includes blog.example.com {blog.example.com|again|include*}
+- The page loads with https without a warning {https|secure|without a warning|no warning}
+
+## WHM root login locked | Security | medium | technical | impatient
+WHM says "Brute Force Protection has blocked this login" for root. I need to work!
+- cPHulk blocked the login because of many wrong passwords from the internet {cphulk|brute force ; wrong|password*|block*|many}
+- The block was removed and your office IP is on the white list {white list|whitelist*|allow*|office}
+- A two-factor login for root is recommended {two-factor|2fa|two factor}
+
+## Reseller cannot create accounts | Hosting | easy | technical | impatient
+My reseller login in WHM no longer has the button Create a New Account.
+- The right to create accounts was lost when your reseller package was changed {right*|privilege*|permission* ; package|changed|lost|create}
+- The right was given back in Edit Reseller Privileges {edit reseller|reseller privileges|given back|restored}
+- Please log out and in again {log out|log in|login}
+
+## Emails missing after switching to maildir in cPanel | Email | hard | technical | agitated
+After you converted our mailboxes some folders are empty in Outlook. Where are our mails?
+- The mails are on the server, Outlook only shows an old list of folders {outlook ; old|list|folder*|server}
+- Dovecot's index files were created again {index ; dovecot|created|rebuil*}
+- Please remove the account in Outlook and add it again {remov*|add ; account|outlook|again}
+
+##? How to create an email account in cPanel | Email | easy | non_technical | calm, non_technical
+Could you explain to me how I create a new mail address for my daughter? I only have cPanel.
+- Open Email Accounts in cPanel and click on Create {email accounts ; create}
+- Enter the name, a strong password and the size {password ; name|size|storage}
+- Connect Devices shows the settings for her phone {connect devices|settings|phone}
+
+##? How to install WordPress in cPanel | PHP / Applications | easy | non_technical | non_technical, confused
+I want a WordPress site. My friend says it's one click in cPanel, but I don't find it.
+- Open WordPress Manager or Softaculous in cPanel {softaculous|wordpress manager|wp toolkit}
+- Leave the directory field empty, otherwise the site opens under /wp {directory|folder|empty}
+- Choose an own user name and a strong password, not admin {password ; user*|admin|strong}
+
+##? How to download a full backup from cPanel | Hosting | easy | basic_technical | normal
+How can I save everything from my cPanel account on my own computer?
+- Open Backup and choose Download a Full Account Backup {backup ; full|download}
+- cPanel sends a mail when the file is ready {mail|notif* ; ready|sends|file}
+- Delete the file on the server afterwards, it uses your disk space {delete|remove ; space|server|file}
+
+##? How to move accounts between WHM servers | Hosting | medium | technical | technical
+We have a new WHM server. What are the steps to move 15 accounts?
+- Use Transfer Tool on the new server and enter the root login of the old one {transfer tool ; new server|root|old}
+- Lower the TTL first and test every site with the hosts file {ttl|hosts}
+- Change the nameservers or DNS records after the tests {nameserver*|dns ; after|change|test*}
+
+##? How to add an SPF record in cPanel | Email | easy | basic_technical | confused
+Our newsletter service wants us to add "include:mail.example.net" to SPF. Where do I do that?
+- Open Zone Editor and edit the TXT record that starts with v=spf1 {zone editor|txt ; spf*|edit|record|txt}
+- Add the include before ~all and do not create a second SPF record {include ; second|only one|one spf|before}
+- Email Deliverability shows if the record is valid {email deliverability|valid|check*}
+
+##? Is it safe to update cPanel ourselves | Hosting | easy | technical | normal
+WHM offers a new cPanel version. Can we just click update or do we need to plan it?
+- cPanel updates run at night by themselves and websites stay online {website* ; online|night|not affected|themselves|automatic*}
+- The release tier STABLE is the safest choice {stable|release tier|tier}
+- Make a backup before a new major version {backup}
+
+##? What is the difference between addon and alias domains | Hosting | easy | non_technical | confused
+I bought two more domains. cPanel asks for addon or alias, and I don't understand it.
+- An alias shows the same website under another name {alias ; same}
+- An addon domain has its own folder and its own website {addon ; own}
+- For the same shop under three names an alias is right {alias ; shop|right|three|choose|choice}
+
+##? Why do I see nobody as owner | Linux | medium | technical | confused
+Some files in our cPanel account belong to the user nobody. Is this a security problem?
+- PHP ran as the user of the web server when these files were created {php ; web server|nobody|apache|handler}
+- With PHP-FPM new files belong to your account {php-fpm|fpm}
+- The owner of the old files was corrected {owner ; correct*|changed|fixed}

@@ -1,0 +1,46 @@
+# Blacklists and compromised servers.
+
+## Server on a blacklist after a hacked website | Senior | Security/Blacklist
+open: Nobody gets our mails any more, somebody said that our server is blacklisted.
+cause: A hacked contact form script on the server sends spam, so the address was put on Spamhaus.
+say: hacked contact form | script on the server sends spam
+fix: Isolate the script, clean the mail queue and then request the delisting.
+do: isolate the script | disable the script that sends spam
+log: 550 5.7.1 blocked using zen.spamhaus.org. exim: cwd=/home/kiosk/public_html/mail, 18,400 mails since 02:00.
+config: The queue has 9,000 mails from the user kiosk; all other accounts are normal
+server: mail7.kioskverbund.example, 203.0.113.144, load is 11.
+when: The first mail came back at 06:15.
+trap: Do not request the delisting before the spam has stopped.
+prevent: Patch the form, limit the mails per hour and monitor the queue.
+scope: All 40 customers on this server.
+escalate: Escalate to the abuse team, they send the delisting request.
+
+## Root password was changed by somebody | Senior | Security/Compromise
+open: My root password doesn't work any more and I didn't change it. I'm scared.
+cause: An attacker logged in with the old root password and changed it.
+say: attacker logged in | attacker changed the root password
+fix: Isolate the server, save the logs, and rebuild it from a clean backup with new passwords.
+do: isolate the server | preserve the logs and rebuild the server
+log: secure: Accepted password for root from 193.32.162.8 at 03:12, then passwd changed at 03:14.
+config: SSH allows root with a password; the last backup before the login is from 01:00
+server: shop6.lederwaren-fink.example, there is a new user called sysupd with UID 0.
+when: Yesterday evening it still worked.
+trap: Do not just set a new password and continue.
+prevent: Rotate credentials, allow only SSH keys and monitor logins.
+scope: One server, but the same password was used on a second one.
+escalate: Escalate to the security team at once.
+
+## Files encrypted on a server | Senior | Security/Compromise
+open: All our files have strange names and there is a text file that wants money!
+cause: Ransomware encrypted the shared folder through a stolen VPN account.
+say: ransomware | files were encrypted
+fix: Isolate the server from the network, keep the evidence and restore the files from the offline backup.
+do: isolate the server | restore the files from the offline backup
+log: vpn: login of user aushilfe from abroad at 01:20; 48,000 files renamed to .lockd until 02:05.
+config: The offline backup is from yesterday 22:00 and is not affected; the VPN has no second factor
+server: files3.bauplan-nord.example, the share /srv/plans, smbd is still running.
+when: We saw it at 7 o'clock when we came to work.
+trap: Do not pay and do not delete the encrypted files.
+prevent: Use two-factor login for the VPN, rotate credentials and monitor mass changes.
+scope: The shared folder of all 25 people.
+escalate: Escalate to the security team and inform the management.

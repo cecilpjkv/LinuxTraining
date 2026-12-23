@@ -14,15 +14,22 @@ export default function AdminSettings() {
   }
   return (
     <form className="card" onSubmit={save}>
-      <h1>Resource settings</h1>
+      <h1>Settings</h1>
+      <h2>Resources</h2>
       <p className="muted">A test starts only when the number of active tests is below the maximum and the resource weight still fits;
         otherwise it waits in the queue. Changes apply to labs created from now on.</p>
       <div className="form-grid">
-        {s.fields.map(f => (
+        {s.fields.filter(f => !f.switch).map(f => (
           <label key={f.key}>{f.label}<input type="number" step={f.type === 'float' ? '0.1' : '1'} min={f.min} max={f.max}
             value={vals[f.key]} onChange={e => setVals({ ...vals, [f.key]: e.target.value })} /></label>
         ))}
       </div>
+      <h2>Support desk</h2>
+      {s.fields.filter(f => f.switch).map(f => (
+        <label key={f.key} className="check"><input type="checkbox" checked={!!Number(vals[f.key])} onChange={e => setVals({ ...vals, [f.key]: e.target.checked ? 1 : 0 })} />{f.label}</label>
+      ))}
+      <p className="muted small">Switched off, technicians cannot copy tickets and chats or paste into their replies, so they write the answers themselves instead of using ChatGPT.
+        A change reaches running shifts within seconds. The server consoles always block copying.</p>
       {err && <p className="error">{err}</p>}{msg && <p className="ok">{msg}</p>}
       <button>Save</button>
     </form>

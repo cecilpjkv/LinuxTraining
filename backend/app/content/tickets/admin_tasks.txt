@@ -1,0 +1,193 @@
+# Routine administration that a system engineer does on request.
+
+## Create accounts for two new employees | Linux | easy | basic_technical | normal
+Please create server accounts for Mia Lang and Ben Ortiz, they start on Monday. Both need SSH and only Ben needs sudo.
+- The accounts mlang and bortiz were created with key login {mlang|account* ; bortiz|key*|created}
+- Only Ben is in the wheel group {ben ; wheel|sudo}
+- Please send us their public keys, passwords are not used {public key*|send}
+
+## Remove access of a former employee | Security | easy | basic_technical | impatient
+Our admin Karl Voss left the company today. Please take away all his access at once.
+- His account was locked and his running sessions were ended {lock*|disabled ; session*|account|ended}
+- His SSH keys were removed from all accounts, also from deploy {key* ; remov*|deploy}
+- Shared passwords he knew should be changed today {password* ; chang*|shared}
+
+## Install security updates | Linux | easy | technical | normal
+Please install all open security updates on our server tonight and tell us if a reboot is needed.
+- All 23 security updates were installed at night {23|security update* ; install*}
+- The kernel was updated, so a reboot is needed {reboot ; kernel|need*}
+- Please choose a time for the reboot, it takes about 3 minutes {time|when ; reboot|minutes|choose}
+
+## Set up daily backups | Hosting | medium | basic_technical | normal
+We need daily backups of the website and the database, kept for 14 days. Can you arrange it?
+- Files and database are saved every night at 1:30 {night|1:30|daily ; files|database}
+- 14 daily copies are kept on a separate backup server {14 ; separate|backup server|kept|copies}
+- A test restore was done and worked {test restore|restor* ; test*|worked}
+
+## Restore a deleted folder | Hosting | medium | non_technical | agitated
+Our intern deleted the folder "contracts" by mistake around 11 am. Please bring it back!
+- The folder was restored from last night's backup {restor* ; backup|night}
+- Files that were created this morning are not in the backup {this morning|not in the backup|since|after}
+- The restored folder is next to the original place as contracts-restored {contracts-restored|contracts}
+
+## Increase disk of a VM | Hosting | easy | technical | normal
+Please add 100 GB to the disk of our VM web2. Is there a downtime?
+- 100 GB were added and the filesystem was extended {100 ; added|extend*|filesystem}
+- There was no downtime {no downtime|without downtime|online}
+- The invoice changes from next month {invoice|next month|price}
+
+## Open a port for a partner | Security | easy | technical | normal
+Our partner needs access to port 8443 from 192.0.2.10. Please open it only for them.
+- Port 8443 is open for 192.0.2.10 only {8443 ; 192.0.2.10|only}
+- The connection was tested from another address and is refused there {test* ; refus*|block*|another}
+- Tell us when the access is no longer needed {no longer|when|tell us|let us know}
+
+## Change PHP limits for a shop | PHP / Applications | easy | basic_technical | normal
+Our shop plugin wants memory_limit 512M and upload_max_filesize 64M. Please change this for shop.example.com.
+- memory_limit is 512M and upload_max_filesize is 64M {512|memory_limit ; 64|upload*}
+- post_max_size was raised as well, otherwise uploads would still fail {post_max_size}
+- The change is valid only for shop.example.com {only ; shop*}
+
+## Add a cron job for a customer | Linux | easy | basic_technical | normal
+Please run /var/www/app/cron.php every 15 minutes as the user app.
+- The job runs every 15 minutes as user app {15 ; user|app}
+- The output goes to /var/log/app-cron.log {log|output}
+- The first run was checked and had no errors {first run|check*|no error*}
+
+## Renew an expiring certificate | Web Server | easy | basic_technical | impatient
+We got a warning that our certificate for mail.example.com expires in 5 days. Please take care of it.
+- The certificate was renewed and is valid for 90 days {renew* ; 90|valid|certificate}
+- Postfix, Dovecot and the web server use the new one {postfix|dovecot|web server|reload*}
+- The automatic renewal failed because port 80 was closed, this is corrected {80|automatic ; closed|correct*|failed|fixed}
+
+## Migrate a site to the new server | Hosting | hard | technical | business_critical
+Please move www.example.com from old1 to web5 this Saturday after 10 pm.
+- Files and database were copied and tested on web5 before the switch {copied|copy|test* ; web5|database|files}
+- The DNS record was changed at 22:30 {dns ; 22:30|chang*|record}
+- The old server stays available for 14 days {14|old server ; days|stay*|available}
+
+## Set up a staging server | Hosting | medium | technical | normal
+We need a copy of our production server for tests. It must not send mails to real customers.
+- staging.example.com is a copy from last night {staging* ; copy|night}
+- Outgoing mail is caught by a local mail catcher {mail ; catch*|not leave|block*|mailpit|mailhog}
+- The site is protected by a password and hidden from search engines {password|protected|search engine*|robots}
+
+## Update WordPress for a client | PHP / Applications | easy | non_technical | non_technical, calm
+WordPress tells me that there are 11 updates. I don't dare to click it. Can you do that for me?
+- A backup was made before the updates {backup ; before|made|first}
+- WordPress and all 11 plugins were updated {11|wordpress ; updat*}
+- The home page and the contact form were tested {test*|check* ; contact|home}
+
+## Monthly server report | Linux | medium | technical | normal
+Could you send us a short report about our server for last month, please?
+- The server was available 99.98% of the time {99.98|available|uptime}
+- CPU use was 22% on average, and the disk grew by 6 GB to 61% {22|61|disk ; cpu|disk|average}
+- With this growth the disk is enough for about 10 months {10 months|months|enough}
+
+## Set the time zone and locale | Linux | easy | basic_technical | normal
+Please set our server to the time zone Asia/Kolkata. Our logs are hard to read.
+- The time zone is Asia/Kolkata {kolkata}
+- cron and rsyslog were restarted so that they use it {cron*|rsyslog|restart*}
+- Planned jobs now run at local time, please check their hours {job* ; local time|check|hour*}
+
+## Clean up an old server before cancelling | Hosting | medium | technical | normal
+We are cancelling the server old1. Please make sure that all data is deleted for good.
+- Tell us in writing that you no longer need any data from old1 {writing|confirm* ; data|no longer|old1}
+- A last backup is offered before we start {last backup|final backup|backup}
+- The disks are overwritten and you get a record of the deletion {overwrit*|wip*|shred ; record|certificate|disk*|deletion}
+
+## Add a mailbox and alias | Email | easy | non_technical | normal
+Please create the address jobs@example.com. Mails should go to Eva and Jonas.
+- jobs@example.com was created and sends mails to Eva and Jonas {jobs* ; eva|jonas|created}
+- A test mail arrived in both mailboxes {test ; mail|arriv*|both}
+- Replies are sent from their own address unless they add the new one as sender {repl*|sender|own address}
+
+## Turn on two-factor login for admins | Security | medium | technical | normal
+Our insurance wants two-factor authentication for all SSH admin logins. Can you set it up?
+- Admins log in with their key plus a code from an app {code|app ; key|two factor|authenticator}
+- It was set up with google-authenticator and PAM {pam|google-authenticator}
+- Emergency codes were given to you, keep them in a safe place {emergency|backup codes|recovery ; safe|code*}
+
+## Replace a weak TLS configuration | Security | medium | technical | normal
+Our audit says that TLS 1.0 and 1.1 must be turned off on our web server by Friday.
+- Only TLS 1.2 and 1.3 are active now {1.2 ; 1.3}
+- The change was checked with an SSL test {ssl test|test*|check*|testssl}
+- Very old devices, such as Android 4, can no longer connect {old ; device*|android|browser*|client*}
+
+## Set up database replication | Database | hard | highly_technical | technical
+Please set up a read replica of our MariaDB server on db2. When can we use it?
+- db2 follows db1 and the delay is zero seconds {db2 ; delay|behind|follow*|zero|replica*}
+- The replica is read-only and has its own user for your reports {read-only|read only}
+- We watch the replication and warn you when the delay is over 60 seconds {60|warn*|alert*|watch*|monitor*}
+
+## Rename a server user | Linux | medium | technical | normal
+Our user "webdev" should be called "agency" from now on. All files must stay accessible.
+- The user, its group and the home directory were renamed {renam* ; group|home|user}
+- Cron jobs and sudo rules were moved to the new name {cron*|sudo*}
+- Running programs of the user were restarted {restart*|running}
+
+## Limit a noisy process | Linux | medium | technical | impatient
+Our video converter takes all CPU cores and slows down the website. Please keep it under control.
+- The converter runs in its own systemd service with CPUQuota 200% {cpuquota|200|limit* ; cpu*|service|core*}
+- The website now always gets enough CPU time {website ; enough|cpu|fast|priorit*}
+- Converting a video takes about twice as long {twice|longer|slower}
+
+## Update the MariaDB version | Database | hard | technical | business_critical
+Our software vendor requires MariaDB 10.11, we have 10.5. Please plan the upgrade with us.
+- The upgrade was tested on a copy of the database first {copy|test* ; first|database|upgrade}
+- The downtime will be about 20 minutes, we suggest Sunday 6 am {20 minutes|downtime|sunday}
+- There is a full backup, so we can go back to 10.5 {backup ; go back|10.5|back}
+
+## Archive old logs | Linux | easy | technical | normal
+We must keep access logs for one year, but they fill our disk. What can you do?
+- Logs older than 30 days are compressed and moved to the backup storage {30 days|compress* ; moved|storage|archive*}
+- They are deleted there after 12 months {12 months|one year|year}
+- The disk has 35 GB more free space {35|free space}
+
+## Prepare a server for a new application | Linux | medium | technical | normal
+Our developers need a server with Java 17, PostgreSQL and nginx until Thursday.
+- The server app3 is ready with Java 17, PostgreSQL 16 and nginx {java ; postgres*|nginx}
+- The developers' keys were added, root login is turned off {key* ; root|added}
+- Backups and monitoring are active {backup* ; monitor*}
+
+## Change an IP address | Hosting | medium | technical | business_critical
+We have to give back the address 203.0.113.20. Please move our server to the new address without an outage.
+- Both addresses work at the same time during the change {both ; address*|same time}
+- The DNS records already point to the new address {dns ; new address|point*}
+- The old address is removed after 48 hours without traffic {48|old address|remov*}
+
+## Check why a backup is too large | Hosting | easy | technical | normal
+Our nightly backup grew from 20 to 95 GB within a month. Please check what is in it.
+- 70 GB are old cache files and exports of the shop {cache|export* ; 70|files|shop}
+- These folders are now excluded from the backup {exclud*}
+- Last night's backup has 24 GB {24}
+
+## Apply a firewall baseline | Security | medium | technical | normal
+Please make sure that only the ports we really need are open on our three servers.
+- Only ports 22, 80 and 443 are open from outside {22|ssh ; 80|443}
+- MariaDB and Redis were open to the internet and are closed now {mariadb|redis|3306|6379 ; closed}
+- SSH is limited to your office and VPN {ssh ; office|vpn|limit*}
+
+## Move cron jobs to another server | Linux | medium | technical | normal
+Please move all scheduled jobs from app1 to app2. None of them may run twice.
+- All 9 jobs run on app2 {9|all ; app2}
+- They were turned off on app1 first {app1 ; off|disabled|stopp*|first}
+- The paths and the mail address for errors were adapted {path*|mail address|adapt*}
+
+## Document the server | Linux | easy | basic_technical | calm
+Could you write down what is installed on our server and who has access? Our new IT manager asks for it.
+- The document lists services, versions, open ports and backups {service* ; version*|port*|backup*|document*}
+- Four people have access, and one of them left your company in May {four|access ; left|may|people}
+- Please confirm that we may remove this account {confirm* ; remov*|account}
+
+## Prepare a maintenance window | Hosting | medium | non_technical | normal
+You announced maintenance for Sunday. What exactly happens and what do we have to do?
+- The server gets a new kernel and is restarted once on Sunday at 5 am {kernel|restart*|reboot* ; sunday|5 am|once}
+- Your website is offline for up to 15 minutes {15 minutes|offline}
+- You do not have to do anything, we check all services afterwards {not have to|nothing to do|anything ; check*|service*|afterwards}
+
+## Reset a forgotten root password | Linux | medium | technical | impatient
+Nobody here knows the root password of our server any more. Please set a new one.
+- Please confirm this request from the main contact address of your account {confirm* ; contact|account|address}
+- After that we set a new password through the rescue console, with one restart {rescue|console ; restart|password|reboot}
+- We send the password by a one-time link, not by mail {one-time|link|not by mail|secure}

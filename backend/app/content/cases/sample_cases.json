@@ -1,0 +1,998 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "title": "High CPU on VPS",
+   "category": "Linux",
+   "difficulty": "medium",
+   "time_limit_minutes": 15,
+   "customer_name": "Daniel Novak",
+   "technical_level": "technical",
+   "personality": [
+    "technical",
+    "impatient"
+   ],
+   "customer_message": "Our VPS has been sitting at 100% CPU for the last hour and the site is crawling. What process is eating the CPU? We need this sorted quickly.",
+   "resolution_points": [
+    {
+     "description": "top shows a PHP process running backup.php using about 95% CPU",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "backup.php|backup script|backup job\ncpu"
+    },
+    {
+     "description": "The script was started by a cron job at 03:00 and never finished",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "cron"
+    },
+    {
+     "description": "The stuck process (PID 28411) was stopped; CPU usage is back to about 15%",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "kill*|stopp*|terminat*|ended\n15%|back to normal|normal level*|dropped|returned to"
+    },
+    {
+     "description": "The backup job should be fixed or rescheduled so runs cannot overlap",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "reschedul*|lock file|flock|overlap*|run less often|optimi*|change the schedule|fix the script|review the script"
+    },
+    {
+     "description": "Offer to set up CPU usage monitoring and alerts",
+     "category": "next_step",
+     "points": 5,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "monitor*|alert*"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Name the process that caused the load",
+     "points": 10,
+     "required": true,
+     "match_method": "any_of",
+     "match_value": "backup.php|backup script"
+    },
+    {
+     "description": "Confirm the current state of the server",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "is now|back to normal|currently|site is responsive|loading normally|load* normally"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not delete the customer's backup script without approval",
+     "deduction": 5,
+     "match_method": "phrase",
+     "match_value": "deleted the script|removed the script|deleted your backup"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Acknowledge the urgency",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "acknowledge_concern"
+    },
+    {
+     "description": "Give technical detail suitable for a technical customer",
+     "category": "technical",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "technical_detail"
+    }
+   ]
+  },
+  {
+   "title": "Disk full - uploads failing",
+   "category": "Hosting",
+   "difficulty": "easy",
+   "time_limit_minutes": 15,
+   "customer_name": "Margaret Ellis",
+   "technical_level": "non_technical",
+   "personality": [
+    "confused",
+    "non_technical"
+   ],
+   "customer_message": "Hi, I can't upload pictures to my website anymore. It says something about storage being full? I'm not sure what I did wrong or what I need to do.",
+   "resolution_points": [
+    {
+     "description": "The account's disk space is 100% used (20 GB of 20 GB)",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "any_of",
+     "match_value": "disk space|storage|space is full|no space|100%|20 gb"
+    },
+    {
+     "description": "Old backup files in the backups folder use 18 GB",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "backup*\n18 gb|18gb|most of the space|most of your space"
+    },
+    {
+     "description": "Uploads fail because no free space is left",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "can't upload|cannot upload|cannot be uploaded|unable to upload|uploads fail*|no free space|no space left|uploads will work"
+    },
+    {
+     "description": "With the customer's permission the old backups can be deleted (download them first if needed)",
+     "category": "next_step",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "delet*|remov*|clean*|clear*\npermission|confirm|approv*|would you like|let us know"
+    },
+    {
+     "description": "Alternatively the hosting plan can be upgraded for more space",
+     "category": "information",
+     "points": 5,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "upgrad*|larger plan|more space|bigger plan"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Reassure the customer they did nothing wrong",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "nothing wrong|not your fault|didn't do anything wrong|did not do anything wrong|this happens|don't worry|no need to worry"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not delete customer files without permission",
+     "deduction": 10,
+     "match_method": "phrase",
+     "match_value": "we deleted|we have deleted|we removed|we have removed|we cleared"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Explain in plain language without jargon",
+     "category": "communication",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "avoid_jargon"
+    },
+    {
+     "description": "Give a clear, simple next step",
+     "category": "next_step",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "next_step"
+    }
+   ]
+  },
+  {
+   "title": "SSH access blocked by firewall",
+   "category": "Security",
+   "difficulty": "medium",
+   "time_limit_minutes": 15,
+   "customer_name": "Viktor Hale",
+   "technical_level": "technical",
+   "personality": [
+    "angry",
+    "blaming_company",
+    "technical"
+   ],
+   "customer_message": "Your firewall has locked me out of my own server AGAIN. I can't SSH in and I have a deployment in 30 minutes. This is completely unacceptable, fix it now.",
+   "resolution_points": [
+    {
+     "description": "The customer's IP 203.0.113.45 was blocked by the CSF/LFD firewall",
+     "category": "technical",
+     "points": 10,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "203.0.113.45|your ip|ip address\nblock*|ban*|deny*"
+    },
+    {
+     "description": "The block was triggered by 5 failed SSH logins within 5 minutes",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "fail*\nlogin*|log in|authentication|attempt*"
+    },
+    {
+     "description": "The IP has been unblocked and SSH access is restored",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "any_of",
+     "match_value": "unblock*|removed the block|lifted the block|access is restored|can connect again|can log in again"
+    },
+    {
+     "description": "The IP can be whitelisted in CSF to prevent future blocks",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "whitelist*|allowlist*|csf.allow|permanently allow"
+    },
+    {
+     "description": "Recommend checking the SSH key or saved credentials used by the deployment tool",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "ssh key|private key|key file|client config*|deployment tool|wrong password|saved password|credentials|ssh config"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Explain that the block is an automatic security protection",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "automatic*|security protection|protect*|brute-force|brute force"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not advise disabling the firewall",
+     "deduction": 10,
+     "match_method": "phrase",
+     "match_value": "disable the firewall|turn off the firewall|stop csf|csf -x"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Stay calm and do not argue with the customer",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "calm"
+    },
+    {
+     "description": "Acknowledge the deployment deadline",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "deployment|deadline|30 minutes|urgent*|time sensitive"
+    }
+   ]
+  },
+  {
+   "title": "HTTP 500 after server maintenance",
+   "category": "Web Server",
+   "difficulty": "easy",
+   "time_limit_minutes": 15,
+   "customer_name": "Helen Brooks",
+   "technical_level": "non_technical",
+   "personality": [
+    "calm",
+    "non_technical"
+   ],
+   "customer_message": "Hello, since this morning my website only shows 'Internal Server Error'. I haven't changed anything. Could you please take a look? Thank you.",
+   "resolution_points": [
+    {
+     "description": "The website returns HTTP 500 Internal Server Error",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "500|internal server error"
+    },
+    {
+     "description": "The error log shows an invalid 'php_value' line in the .htaccess file",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "htaccess|configuration file|settings file|config file\nphp_value|line|setting|invalid|not supported|not compatible"
+    },
+    {
+     "description": "The line stopped working when PHP was switched to PHP-FPM during last night's maintenance",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "maintenance|server update|php-fpm|php handler|we changed|server change*"
+    },
+    {
+     "description": "We disabled (commented out) the line and the website works again",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "disabl*|comment* out|removed|deactivat*\nworking again|work* again|back online|loading again|is back"
+    },
+    {
+     "description": "The setting can be re-added via the MultiPHP INI Editor in cPanel",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "multiphp|ini editor|php settings|cpanel|control panel"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Confirm the customer did not cause the problem",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "nothing wrong|not caused by you|not your fault|was not caused by|wasn't caused by|not something you did|did not cause|didn't cause"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not suggest that data was lost",
+     "deduction": 5,
+     "match_method": "phrase",
+     "match_value": "data was lost|lost your data|files were deleted"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Explain in plain language without jargon",
+     "category": "communication",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "avoid_jargon"
+    },
+    {
+     "description": "Use a polite greeting and closing",
+     "category": "professionalism",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "greeting\nclosing"
+    }
+   ]
+  },
+  {
+   "title": "Intermittent 502 - PHP-FPM max children",
+   "category": "Web Server",
+   "difficulty": "hard",
+   "time_limit_minutes": 20,
+   "customer_name": "Priya Raman",
+   "technical_level": "highly_technical",
+   "personality": [
+    "technical",
+    "calm"
+   ],
+   "customer_message": "Hi, we're seeing intermittent 502 responses from nginx on shop.example.com, mostly in the afternoon. Can you check whether PHP-FPM is hitting pm.max_children? Pool is 'shop'.",
+   "resolution_points": [
+    {
+     "description": "The PHP-FPM log shows 'server reached pm.max_children setting (10)'",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "pm.max_children|max_children|max children\n10|reached|hit*|limit"
+    },
+    {
+     "description": "The limit was reached 37 times between 14:00 and 15:00 (traffic peak)",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "37|14:00|peak|afternoon"
+    },
+    {
+     "description": "With all children busy, nginx times out waiting on PHP-FPM and returns 502",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "all_of",
+     "match_value": "502\nnginx|upstream|queue*|wait*|busy"
+    },
+    {
+     "description": "Server has 4 GB RAM and each PHP worker uses ~60 MB, so pm.max_children can safely be raised to 40",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "40\n60 mb|60mb|memory|ram"
+    },
+    {
+     "description": "Many slow requests to /wp-admin/admin-ajax.php; enable request_slowlog_timeout to find the slow code",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "admin-ajax|slowlog|slow log|slow request*"
+    },
+    {
+     "description": "Ask for approval before changing the pool configuration and reloading PHP-FPM",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "approv*|confirm|shall we|would you like|let us know|go ahead"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "State the conclusion clearly (pm.max_children is the cause)",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "you were right|confirmed|yes|is the cause|is hitting|was hitting|is reaching"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not recommend an arbitrary value without memory justification",
+     "deduction": 5,
+     "match_method": "phrase",
+     "match_value": "set it to 200|set it to 500|unlimited children"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Provide technical detail for a technical customer",
+     "category": "technical",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "technical_detail"
+    },
+    {
+     "description": "Be concise",
+     "category": "communication",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "concise"
+    }
+   ]
+  },
+  {
+   "title": "Database connection error - repeated follow-up",
+   "category": "Database",
+   "difficulty": "medium",
+   "time_limit_minutes": 10,
+   "customer_name": "Tom Fischer",
+   "technical_level": "basic_technical",
+   "personality": [
+    "impatient",
+    "repeated_updates"
+   ],
+   "customer_message": "This is the THIRD time I'm asking. My online shop shows 'Error establishing a database connection'. Any update?? I'm losing orders.",
+   "resolution_points": [
+    {
+     "description": "MySQL was stopped at 10:12 because the server ran out of memory (OOM killer)",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "mysql|database\nmemory|ram|oom"
+    },
+    {
+     "description": "MySQL has been restarted and the shop is online again",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "restart*|started again|running again\nonline|working again|back up|loading|available"
+    },
+    {
+     "description": "Memory ran out because a traffic spike started too many PHP processes while MySQL used a large buffer",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "php process*|traffic|visitors|buffer|too many"
+    },
+    {
+     "description": "Recommend a RAM upgrade or tuning MySQL/PHP limits to prevent a repeat",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "upgrad*|more ram|more memory|tun*|adjust*|optimi*|limit*"
+    },
+    {
+     "description": "We are monitoring the server",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "monitor*|keep an eye|watch*"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Apologise for the delay in updates",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "sorry|apologi*"
+    },
+    {
+     "description": "Give a time for the next update",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "within|in the next|minutes|hours|later today|this afternoon|by the end of"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not promise the problem will never happen again",
+     "deduction": 10,
+     "match_method": "phrase",
+     "match_value": "will never happen again|won't happen again|will not happen again|permanently fixed"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Commit to the next update",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "update_commitment"
+    },
+    {
+     "description": "Acknowledge the customer's frustration",
+     "category": "empathy",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "acknowledge_concern"
+    }
+   ]
+  },
+  {
+   "title": "Invoices bouncing from Gmail",
+   "category": "Email",
+   "difficulty": "medium",
+   "time_limit_minutes": 20,
+   "customer_name": "Laura Chen",
+   "technical_level": "non_technical",
+   "personality": [
+    "business_critical",
+    "agitated"
+   ],
+   "customer_message": "Our customers keep telling us they're not getting our invoices! Emails to Gmail addresses bounce back with some error. We send hundreds of invoices a day - this is hurting our business.",
+   "resolution_points": [
+    {
+     "description": "Gmail rejects the emails (550-5.7.26) because they are not authenticated",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "gmail|google\nreject*|bounc*|block*|refus*\nauthenticat*|verif*|spf|dkim|prove"
+    },
+    {
+     "description": "The domain's SPF record does not include our mail server",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "spf"
+    },
+    {
+     "description": "The domain has no DKIM signature",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "dkim|digital signature"
+    },
+    {
+     "description": "The domain's DNS is hosted at the customer's registrar, so the records must be added there",
+     "category": "next_step",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "dns|domain settings|domain provider|registrar\nadd*|creat*|updat*|publish*"
+    },
+    {
+     "description": "We have prepared the exact SPF and DKIM records to add",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "prepared|attached|below|exact records|records to add|send you the records"
+    },
+    {
+     "description": "Delivery should work within a few hours of adding the records (DNS propagation)",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "propagat*|few hours|24 hours|take effect"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Acknowledge the business impact",
+     "points": 10,
+     "required": false,
+     "match_method": "language",
+     "match_value": "business_impact"
+    },
+    {
+     "description": "Recommend adding a DMARC record",
+     "points": 5,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "dmarc"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not blame Gmail",
+     "deduction": 5,
+     "match_method": "phrase",
+     "match_value": "gmail's fault|problem is with gmail|gmail is broken"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Explain technical terms in simple language",
+     "category": "communication",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "avoid_jargon"
+    },
+    {
+     "description": "Reassure the customer",
+     "category": "empathy",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "reassurance"
+    }
+   ]
+  },
+  {
+   "title": "No email after registrar transfer (missing MX)",
+   "category": "DNS",
+   "difficulty": "easy",
+   "time_limit_minutes": 15,
+   "customer_name": "Ahmed Siddiqui",
+   "technical_level": "basic_technical",
+   "personality": [
+    "confused",
+    "calm"
+   ],
+   "customer_message": "Hi, we moved our domain to a new registrar yesterday. Since then we are not receiving any emails, but the website works fine. I don't understand why only email is affected?",
+   "resolution_points": [
+    {
+     "description": "The domain now uses the new registrar's nameservers",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "nameserver*|name server*|dns provider|dns zone"
+    },
+    {
+     "description": "The new DNS zone has the website A record but no MX record",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "mx\nmissing|no mx|not set|not copied|wasn't copied|doesn't have|does not have|without"
+    },
+    {
+     "description": "That is why the website works but email does not",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "website works|website still works|only email|email is affected|email does not"
+    },
+    {
+     "description": "Add an MX record pointing to mail.example.com (priority 10) and an A record for mail.example.com -> 198.51.100.20",
+     "category": "next_step",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "mx\nmail.example.com|priority 10|198.51.100.20"
+    },
+    {
+     "description": "Changes take effect within a few hours; senders retry, so delayed emails should still arrive",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "propagat*|few hours|retry|retried|still arrive|delivered later|queued"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Offer to help add the record",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "we can add|we can help|happy to help|walk you through|guide you|we can do this|if you prefer"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not say emails are permanently lost",
+     "deduction": 5,
+     "match_method": "phrase",
+     "match_value": "emails are lost|permanently lost|gone forever"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Be concise",
+     "category": "communication",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "concise"
+    },
+    {
+     "description": "Give a clear next step",
+     "category": "next_step",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "next_step"
+    }
+   ]
+  },
+  {
+   "title": "Account suspended for malware",
+   "category": "Security",
+   "difficulty": "hard",
+   "time_limit_minutes": 25,
+   "customer_name": "Grace Okafor",
+   "technical_level": "non_technical",
+   "personality": [
+    "agitated",
+    "non_technical"
+   ],
+   "customer_message": "We got an email from you saying our account is SUSPENDED for malware?! We didn't do anything! Our website is down and customers are calling us. Why didn't you warn us first?",
+   "resolution_points": [
+    {
+     "description": "We received an abuse report about a phishing page hosted on the account",
+     "category": "information",
+     "points": 10,
+     "required": true,
+     "match_method": "any_of",
+     "match_value": "phishing|fake login|fake page|abuse report|complaint"
+    },
+    {
+     "description": "The phishing file was uploaded through an outdated plugin (File Manager 6.0) with a known vulnerability",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "plugin\noutdated|old version|vulnerab*|security hole|security flaw|not updated|exploit*"
+    },
+    {
+     "description": "The account was suspended immediately to stop the page harming other people",
+     "category": "information",
+     "points": 10,
+     "required": false,
+     "match_method": "all_of",
+     "match_value": "suspend*\nprotect*|stop*|prevent*|harm*|other people|victims"
+    },
+    {
+     "description": "The malicious files have been removed and a full Imunify360 scan is now clean",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "remov*|clean*|delet*|quarantin*\nscan*"
+    },
+    {
+     "description": "Update WordPress and all plugins, and change all passwords",
+     "category": "next_step",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "updat*\npassword*"
+    },
+    {
+     "description": "The account can be reactivated now that it is clean",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "reactivat*|unsuspend*|back online|restore access|lift the suspension|remove the suspension"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Explain that the customer was not at fault (attackers used a vulnerability)",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "not your fault|didn't do anything wrong|did not do anything wrong|not something you did|attacker*|hacker*|someone else"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not blame the customer for not updating",
+     "deduction": 10,
+     "match_method": "phrase",
+     "match_value": "you should have updated|because you didn't update|you failed to"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Acknowledge the customer's concern",
+     "category": "empathy",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "acknowledge_concern"
+    },
+    {
+     "description": "Explain without jargon",
+     "category": "communication",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "avoid_jargon"
+    },
+    {
+     "description": "Stay calm",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "calm"
+    }
+   ]
+  },
+  {
+   "title": "Production outage - PHP compatibility (angry customer)",
+   "category": "PHP / Applications",
+   "difficulty": "expert",
+   "time_limit_minutes": 20,
+   "customer_name": "John Carter",
+   "technical_level": "non_technical",
+   "personality": [
+    "extremely_angry",
+    "all_caps",
+    "business_critical"
+   ],
+   "customer_message": "MY WEBSITE IS DOWN!!! THIS IS COSTING US MONEY. FIX THIS NOW!!!",
+   "resolution_points": [
+    {
+     "description": "PHP was changed from 8.1 to 8.3",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "php 8.3|php version|updated php|upgraded php|php was changed|php upgrade|newer version of php"
+    },
+    {
+     "description": "Website returns HTTP 500",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "500|internal server error|error page"
+    },
+    {
+     "description": "PHP error log shows a fatal error",
+     "category": "technical",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "fatal error|critical error|fatal php error"
+    },
+    {
+     "description": "The fatal error is caused by a plugin that is incompatible with PHP 8.3",
+     "category": "technical",
+     "points": 15,
+     "required": true,
+     "match_method": "all_of",
+     "match_value": "plugin\ncompatib*|not support*|does not work with|doesn't work with"
+    },
+    {
+     "description": "PHP 8.1 can be restored immediately",
+     "category": "next_step",
+     "points": 10,
+     "required": true,
+     "match_method": "any_of",
+     "match_value": "restore php 8.1|switch back|roll back|revert|php 8.1|previous version"
+    },
+    {
+     "description": "Recommend contacting the plugin developer about PHP 8.3 compatibility",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "developer|plugin author|plugin vendor|plugin provider"
+    },
+    {
+     "description": "Acknowledge the business impact",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "business_impact"
+    },
+    {
+     "description": "Reassure the customer",
+     "category": "empathy",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "reassurance"
+    },
+    {
+     "description": "Provide the next step",
+     "category": "next_step",
+     "points": 10,
+     "required": false,
+     "match_method": "language",
+     "match_value": "next_step"
+    }
+   ],
+   "requirements": [
+    {
+     "description": "Explain the immediate recovery option",
+     "points": 10,
+     "required": false,
+     "match_method": "any_of",
+     "match_value": "immediately|right away|right now|straight away|within minutes|quickly"
+    }
+   ],
+   "prohibited": [
+    {
+     "description": "Do not claim the issue is permanently fixed",
+     "deduction": 10,
+     "match_method": "phrase",
+     "match_value": "permanently fixed|will never happen again"
+    },
+    {
+     "description": "Do not blame the plugin developer",
+     "deduction": 5,
+     "match_method": "phrase",
+     "match_value": "developer's fault|developer messed up|bad developer"
+    }
+   ],
+   "communication": [
+    {
+     "description": "Stay calm; do not mirror capitals or exclamation marks",
+     "category": "customer_handling",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "calm"
+    },
+    {
+     "description": "Show empathy and apologise",
+     "category": "empathy",
+     "points": 5,
+     "required": false,
+     "match_method": "language",
+     "match_value": "empathy\napologize"
+    }
+   ]
+  }
+ ]
+}

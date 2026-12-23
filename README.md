@@ -1,7 +1,8 @@
 # LinuxTraining
 
 Browser-based Linux system-engineer training and assessment platform: technicians fix intentionally broken servers
-(isolated Docker labs) in a browser terminal; verification scripts grade the final server state.
+(isolated Docker labs) in a browser terminal; verification scripts grade the final server state. In *shifts* they do so
+while tickets, live chats, monitoring alerts and the company owner compete for their attention ([docs/shifts.md](docs/shifts.md)).
 
 Stack: FastAPI + SQLAlchemy + PostgreSQL (backend), React + Vite + xterm.js (frontend), Docker Engine (labs),
 Docker Compose (the application itself).
@@ -60,6 +61,7 @@ Update later with `git -C /opt/linuxtraining pull && /opt/linuxtraining/deploy/i
 - `docs/admin.md`: administration & operations — install/update commands, the administrator account, backend CLI, backups
 - `docs/deployment.md`: installation details (Docker, lab daemon, images, Compose, reverse proxy, HTTPS, admin, backups)
 - `docs/scenarios.md`: writing scenarios (format, verify helpers, scoring, pitfalls)
+- `docs/shifts.md`: the mock support desk (tickets, chats, alerts, owner), its modes, scoring and content
 - `docs/security.md`: the security model
 
 ## Quick start (development host)

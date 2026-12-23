@@ -59,3 +59,18 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 8px }
 .tabs { display: flex; gap: 4px; margin: 12px 0 -1px; flex-wrap: wrap }
 .tabs .tab { background: #eef1f4; color: inherit; border: 1px solid #d0d7de; border-bottom: 0; border-radius: 6px 6px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace }
 .tabs .tab.active { background: #0d1117; color: #fff; border-color: #0d1117 }
+/* shifts: start page, result, modes, performance */
+.intro { max-width: 70ch } .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px }
+.mode { border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column } .mode h3 { margin: 0; font-size: 1.15rem } .mode p { margin: 6px 0; color: #3d4451 }
+.mode ul { margin: 0 0 12px; padding-left: 18px; flex: 1; font-size: 0.92em } .mode button { align-self: flex-start }
+.facts.wide { grid-template-columns: 210px 1fr; margin-bottom: 14px }
+.result-item summary { display: grid; grid-template-columns: 90px 1fr 130px 100px; gap: 10px; color: var(--text); margin: 0 } .result-item[open] summary { margin-bottom: 10px }
+.result-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px } .result-cols h3 { font-size: 0.98rem; margin: 14px 0 4px } .checks { padding-left: 18px; margin: 0; font-size: 0.92em }
+.points td:last-child { text-align: right; white-space: nowrap }
+.modes-page { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start } .mode-list { display: flex; flex-direction: column; gap: 6px } .mode-list .add { background: none; color: var(--accent) }
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 14px 0 0; padding: 10px 0 0 } legend { font-weight: 600; padding-right: 10px } .span2 { grid-column: span 2 }
+.scroll { overflow-x: auto } .scroll select { min-width: 110px; margin: 0 } .trend { width: 100px; height: 30px } .trend polyline { fill: none; stroke: var(--accent); stroke-width: 2 } .trend circle { fill: var(--accent) }
+main:has(.scroll) { max-width: 1500px }
+@media (max-width: 760px) { .result-cols, .modes-page { grid-template-columns: minmax(0, 1fr) } .result-item summary { grid-template-columns: 1fr auto } .span2 { grid-column: auto } }
+.advice { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; margin-bottom: 14px } .advice h3 { margin: 8px 0 4px; font-size: 1rem } .advice ol { margin: 0; padding-left: 20px } .advice li { margin-bottom: 4px } .advice p { margin: 0 }
+.ability { border-top: 1px solid var(--line); padding: 10px 0 } .ability h3 { margin: 0 } .ability > p { margin: 4px 0 }

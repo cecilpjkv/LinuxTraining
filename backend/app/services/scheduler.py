@@ -104,6 +104,12 @@ class Scheduler:
             self.maintain()
         except Exception:
             log.error("maintenance failed:\n%s", traceback.format_exc())
+        try:
+            from .shifts.engine import advance_all  # local import: the engine imports this module
+            with SessionLocal() as db:
+                advance_all(db)
+        except Exception:
+            log.error("shifts failed:\n%s", traceback.format_exc())
         started = []
         with SessionLocal() as db:
             db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": LOCK_ID})

@@ -1,0 +1,111 @@
+# Linux tickets that start with too little information.
+
+## Server has a problem | Linux | medium | technical | normal
+Our server has a problem, applications crash. Can you look?
+?! server = db3.versand-nord.example, AlmaLinux 9.
+?! logs = dmesg: "Out of memory: Killed process 2211 (java) total-vm:19 GB". free -h shows 15 GB total, 200 MB free, no swap.
+? when = Twice last night, at 01:10 and 03:25.
+? scope = Only the Java application. The database survived.
+? change = We gave Java 14 GB last week because it was slow.
+- The kernel stops Java because the server has no memory left {memory ; java|kernel|kill*|left|out of}
+- Set the Java heap to 10 GB so that the database has enough {heap|10|xmx|lower|reduc*|less}
+- We added 4 GB swap and an alert at 90% memory {swap|alert*|monitor*}
+
+## SSH does not work | Linux | medium | technical | impatient
+SSH doesn't work. I need access now.
+?! error = "Permission denied (publickey)".
+?! server = web5.kanzlei-roth.example, user deploy.
+? logs = From the console: "Authentication refused: bad ownership or modes for directory /home/deploy".
+? when = Since this morning, yesterday it was okay.
+? change = A colleague ran chmod -R 777 /home/deploy because of an upload.
+- sshd ignores the key because the home directory is writable for everybody {permission*|writable|777|mode* ; home|directory|key|everybody|ssh*}
+- We set 755 for the home, 700 for .ssh and 600 for authorized_keys {700|600|755|chmod|corrected}
+- Never use chmod 777, give rights to one folder only {777|one folder|group|only}
+
+## Cannot reach the application | Linux | medium | technical | normal
+Our new application can't be reached. The server is broken.
+?! server = app1.klinik-sued.example, port 8080, Ubuntu 24.04.
+?! logs = ss -tlnp shows LISTEN 127.0.0.1:8080 users:(("node",pid=881)). curl on the server itself works.
+? error = The browser says "connection refused".
+? when = We installed it today.
+? scope = From everywhere outside.
+- The application listens only on 127.0.0.1, so nobody outside can reach it {127.0.0.1|localhost|local* ; listen*|only|outside}
+- Put nginx in front of it as a proxy, or let it listen on the server address {proxy|nginx|0.0.0.0|listen*}
+- Open only port 443 in the firewall {443|firewall}
+
+## Service is not there after a restart | Linux | medium | technical | normal
+After each restart something is missing on our server.
+?! logs = systemctl status: "importd.service: Failed. Cannot assign requested address 10.8.0.5". When I start it by hand it works.
+?! server = etl2.messe-west.example, Rocky Linux 9. The service is called importd.
+? when = After each reboot, the last one was on Sunday.
+? scope = Only importd.
+? change = The address 10.8.0.5 is new, it belongs to the VPN.
+- The service starts before the network address is there {before|too early ; network|address|vpn}
+- We added After=network-online.target and Wants= to the service {network-online*|after|wait*}
+- A test reboot showed that it now starts by itself {reboot|restart|test* ; itself|starts|works}
+
+## Disk full message | Linux | easy | technical | normal
+We get messages about the disk. Please solve it.
+?! logs = df -h: /dev/sda2 40G 39G 120M 100% /. And du says /var/log/journal has 21G.
+?! server = mon1.spedition-kern.example.
+? when = Since last night.
+? change = We turned on debug logging for the VPN a week ago.
+? scope = Only this server.
+- The journal takes 21 GB because of the debug logging {journal*|log* ; debug|21|vpn}
+- We cleaned the journal to 1 GB and set SystemMaxUse {vacuum*|clean*|systemmaxuse|limit*|1 GB}
+- Turn off debug logging for the VPN {debug ; off|disabl*|stop*}
+
+## Names do not work | DNS | medium | technical | impatient
+Our server has no internet. Updates fail.
+?! logs = ping 1.1.1.1 works. ping mirror.example says "Temporary failure in name resolution". /etc/resolv.conf has nameserver 10.1.1.9.
+?! server = build4.softhaus.example, Debian 12.
+? change = Our network team switched off the old DNS server 10.1.1.9 on Friday.
+? when = Since Friday.
+? scope = Two other old servers have it too.
+- The internet works, but the server still asks the old DNS server 10.1.1.9 {dns|nameserver|resolv* ; old|10.1.1.9|still|switched off}
+- We entered the new DNS servers in the network configuration {new ; dns|nameserver*|server*}
+- Check the two other servers too {other ; server*}
+
+## Everything is slow | Linux | hard | technical | impatient
+Everything is slow!!
+?! server = files1.archiv-stein.example, the file server.
+?! logs = uptime: load 38. top: 2% us, 71% wa. dmesg: "ata3: SError ... hard resetting link" again and again.
+? when = Since about 6 in the morning.
+? scope = All shares, for all 80 users.
+? change = Nothing.
+- One disk is failing, so all processes wait for it {disk|drive ; fail*|broken|dying|defective|wait*}
+- We took the disk out of the RAID and ordered a new one {raid|replac*|new disk|new one|spare}
+- The data is safe, the RAID copies it to the new disk tonight {safe|copies|rebuild*|resync*}
+
+## Database error | Database | medium | basic_technical | normal
+The import into our database fails. Can you do it for us?
+?! error = "ERROR 1153 (08S01) at line 1187: Got a packet bigger than 'max_allowed_packet' bytes".
+?! server = sql2.museum-ost.example, the database is inventar.
+? size = The file is 3.1 GB.
+? change = It has pictures in it since this year.
+? when = I tried it today three times.
+- The file has pictures that are bigger than the limit max_allowed_packet {max_allowed_packet|limit ; bigger|picture*|packet|limit|max_allowed_packet}
+- We raised the limit to 256 MB and the import is complete {256|raised|higher ; import|complete|limit|done}
+- Pictures should be files and not part of the database {files|not part|outside|folder ; picture*|database|files}
+
+## Job did not run | Linux | easy | technical | normal
+Our nightly job did not run. We need the report.
+?! server = rep1.handel-ulm.example, user reports.
+?! logs = The cron mail says "/home/reports/bin/daily.sh: line 4: pg_dump: command not found".
+? when = Last night at 02:00. By hand it works.
+? change = I moved it from the profile of my colleague to this user.
+? scope = Only this job.
+- Cron has a short PATH and does not find pg_dump {path ; cron|pg_dump|find}
+- We use the full path /usr/pgsql-16/bin/pg_dump in the script {full path|absolute|/usr/pgsql-16*|path}
+- The report was made by hand and is ready for you {report ; hand|ready|done|made}
+
+## Old server cannot connect | Linux | hard | technical | normal
+A server can't connect to our payment partner any more.
+?! server = kasse1.buchhandlung-lenz.example, CentOS 6.
+?! error = "SSL routines: tlsv1 alert protocol version".
+? when = Since the first of the month.
+? change = The partner wrote that they now need TLS 1.2 or newer.
+? scope = Only this old one. The new servers can pay.
+- CentOS 6 uses an old OpenSSL without TLS 1.2 {tls|openssl ; old|1.2|centos*}
+- We move the application to a new AlmaLinux 9 server this week {move*|migrat*|new server ; almalinux|new|server}
+- Until then a proxy on a new server makes the connection {until|proxy|temporar*|meanwhile}

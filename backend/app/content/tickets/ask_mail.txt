@@ -1,0 +1,200 @@
+# Mail tickets that start with too little information. A line with ? is what the client answers when asked about it;
+# ?! marks what nobody can solve the ticket without.
+
+## Customers do not get our mails | Email | medium | non_technical | normal
+Our customers say they don't get our mails. Can you please check?
+?! error = One customer sent me this: "550-5.7.26 This mail has been blocked because the sender is unauthenticated. SPF = did not pass, DKIM = did not pass."
+?! people = I write from sales@rosegarden.example, and it was a customer with a Gmail address, lena.f@gmail.com.
+? when = I noticed it on Tuesday, it may be longer.
+? scope = Gmail customers mostly. The ones with other providers seem to get them.
+? change = Our web designer moved our website to another company last week.
+- The SPF record disappeared when the domain's DNS was moved, and DKIM is missing too {spf ; missing|disappear*|not there|removed|lost|no longer|gone}
+- We added SPF and DKIM for your domain again {spf|dkim ; added|add*|publish*|creat*|restor*|set}
+- Please send a new test mail to a Gmail address {test ; mail|gmail}
+
+## Mails to one company come back | Email | hard | basic_technical | impatient
+Mails to one of our partners always come back. Fix this please, we have a contract to sign.
+?! error = "550 5.7.1 Service unavailable, Client host [203.0.113.25] blocked using b.barracudacentral.org". That's all I see.
+?! people = From office@hausverwaltung.example to m.berg@partner.example.
+? when = The first one came back yesterday at 11:20.
+? scope = Only this partner. All others get our mails.
+? change = We sent a big Christmas mailing on Monday, about 6,000 addresses.
+- The server's IP address is on the Barracuda blocklist because of the big mailing {barracuda|blocklist|blacklist|blocked ; mailing|newsletter|ip|address}
+- We asked for the removal, which takes up to 24 hours {remov*|delist* ; 24|hours|day|request*|asked}
+- Send big mailings with a newsletter service in future {newsletter service|mailing service|service|future|smaller}
+
+## I do not receive mails | Email | medium | non_technical | confused
+I don't receive any mails. My nephew says you have to do something.
+?! domain = My address is ruth@ruths-atelier.example, so the domain is ruths-atelier.example.
+? error = I see no error at all. The inbox is just empty. My sister got "Recipient address rejected: Domain not found".
+? when = The last mail is from last Friday evening.
+? scope = Nothing comes in, from nobody. I can send, my sister got my mail.
+?! dns = I don't know what that is. I got a letter from the domain company, it says "verify your contact data or the domain will be suspended".
+- The domain is suspended because the contact data was not verified {suspend*|on hold|not verified|verif*}
+- Click the link in the mail from the domain company to confirm your data {click|link|confirm*|verify ; data|link|mail|contact|address}
+- After that mails arrive again within a few hours {hours|again|arrive*|tomorrow}
+
+## Forwarded mails do not arrive | Email | hard | basic_technical | normal
+We set up forwarders and they stopped working. Please have a look.
+?! people = info@segelclub.example forwards to my Gmail, klaus.w@gmail.com.
+?! error = The senders get "550-5.7.26 ... SPF check for the domain bank.example does not pass with ip 198.51.100.44".
+? scope = Not all. Mails from my friends arrive, mails from the bank and the federation don't.
+? when = Since about three weeks.
+? change = Nothing on our side.
+- Forwarding makes our server send mails for the original sender, so SPF fails at Gmail {forward* ; spf|sender|gmail}
+- We turned on SRS so that forwarded mails pass the check {srs|sender rewriting}
+- A real mailbox that Gmail fetches is the more reliable way {mailbox|fetch*|pop3|imap|directly}
+
+## Newsletter goes to spam | Email | hard | basic_technical | demanding
+Our newsletter goes to spam. I pay for hosting and expect that my mails arrive!
+?! headers = Here it is: "spf=pass smtp.mailfrom=mailer.example; dkim=pass header.d=mailer.example; dmarc=fail (p=NONE) header.from=kaffeehaus.example".
+?! people = It comes from news@kaffeehaus.example and we send it with the service at mailer.example.
+? scope = At Gmail and Yahoo. Outlook customers find it in the inbox.
+? when = Since the last two newsletters.
+? dns = We have an SPF record. I never made anything with DKIM.
+- DMARC fails because the newsletter service signs with its own domain and not with yours {dmarc|align*|own domain|sign* ; domain|sign*|align*|service}
+- Set up DKIM for your domain at the newsletter service with the CNAME records we send you {dkim|cname ; service|record*|domain|set up}
+- Gmail and Yahoo want this and an easy unsubscribe link from everybody who sends in bulk {unsubscribe|bulk|require*|gmail}
+
+## Invoice mails disappear | Email | hard | basic_technical | business_critical
+Our invoices by mail disappear! We need the money. Please check urgently.
+?! people = They are sent by our billing software from rechnung@malerbetrieb.example, for example to einkauf@bauhof.example.
+? error = The software says "sent". A customer's IT wrote us: "rejected, DMARC policy p=reject, SPF fail, no DKIM".
+?! change = Yes! Our IT friend set DMARC to reject last Thursday, he said it is safer.
+? when = Since last Thursday or Friday.
+? scope = Mails that I write in Outlook arrive. Only the invoices don't.
+- DMARC is on reject, but the billing software is not in SPF and does not sign with DKIM {dmarc|reject ; spf|dkim|billing|software}
+- We set DMARC to none until the billing software is authorised {dmarc|policy|none ; none|until|authori*|quarantine}
+- Send the invoices since Thursday again {invoice* ; again|resend|thursday}
+
+## Outlook cannot send | Email | easy | non_technical | normal
+Outlook can't send. Please help, I'm not good with computers.
+?! error = It says "Cannot send the message. Verify the email address in your account properties. The server responded: 550 Please turn on SMTP Authentication in your mail client."
+? client = Outlook 2021 on Windows. Outgoing server mail.blumen-koch.example, port 587.
+? scope = Receiving works. On my phone sending works too.
+? when = Since I set up the new computer yesterday.
+? people = My address is petra@blumen-koch.example.
+- Outlook does not log in to the outgoing server {log in|login|sign in|authenticat*|password ; outgoing|smtp|outlook|send*}
+- Tick "My outgoing server requires authentication" in the account settings {outgoing server|authentication|my outgoing ; tick|set*|check|turn on|activate|enable|requires}
+- Use the same user name and password as for incoming mail {same ; password|user*|incoming}
+
+## Mail delayed by hours | Email | medium | basic_technical | impatient
+Mails come much too late. This is annoying.
+?! headers = I copied it: "Received: from mx.kunde.example by mail.tischler.example; 14:52:10" and below "Received: from ... by mx.kunde.example; 11:07:44". And there is "X-Greylist: delayed 13466 seconds".
+?! people = From b.lang@kunde.example to auftrag@tischler.example.
+? when = That one was this morning, but it happens often.
+? scope = Mostly from people who write to us for the first time.
+? change = Not that I know.
+- Greylisting refuses unknown senders at first and the other server tried again only hours later {greylist* ; again|later|retr*|unknown|refus*}
+- We put this sender on the exception list {exception*|whitelist*|allow* ; list|sender|added}
+- We turned greylisting off for your domain, the spam filter stays on {greylist* ; off|disabled|spam filter|deactivated}
+
+## Too much spam | Email | medium | non_technical | agitated
+I get so much spam!!! Do something!
+?! headers = This is one: "X-Spam-Status: No, score=6.8 required=10.0", and it comes from winner@lucky-prize.example.
+?! people = It's in my mailbox birgit@praxis-nord.example.
+? scope = My colleagues get it too, but less. Maybe 60 a day for me.
+? when = Since the beginning of the month.
+? change = I put my address on our website, maybe it is that.
+- The spam limit of your domain is set too high, so spam gets through {limit|score|threshold|required ; high|10|too|spam}
+- We set the limit to 5 and spam now goes to the junk folder {5|five|lower* ; spam|junk|folder|score|limit}
+- Do not answer spam and use a contact form instead of the address on the website {contact form|do not answer|never answer|don't answer|do not reply}
+
+## Mails from us that we never sent | Email | hard | non_technical | agitated
+People are angry with me because of mails I never sent! Am I hacked??
+?! headers = A customer sent me this: "Received: from unknown (45.140.17.9)... spf=softfail ... dkim=none ... From: maria@yogahaus.example".
+? people = My address maria@yogahaus.example. I don't know the people who got it.
+? scope = I got about 200 "could not be delivered" mails since last night.
+? when = It began last night.
+? change = I changed my password this morning just to be safe.
+- Your mailbox was not hacked, somebody else uses your address as a fake sender {not hacked|fake*|forge*|spoof* ; address|sender|somebody}
+- We set a DMARC record with quarantine so that other servers refuse such mails {dmarc ; quarantine|reject|refuse|set|added|record}
+- The bounce mails stop after a few days, you can delete them {bounce*|delete|stop ; day*|delete}
+
+## Contact form does not reach us | Email | medium | basic_technical | normal
+The contact form doesn't work. Customers write, and we get nothing.
+?! domain = It's https://www.dachdecker-hahn.example/kontakt.
+?! error = The page says "Thank you, your message was sent". So no error.
+? people = It should go to buero@dachdecker-hahn.example, that is at Microsoft 365.
+? when = Since we moved our mail to Microsoft two weeks ago.
+? scope = Normal mails arrive. Only the form is missing.
+- The web server still delivers mail for your domain to its old local mailbox {local* ; mailbox|deliver*|server|web}
+- We set the mail routing to remote so that forms go to Microsoft 365 {rout*|remote ; remote|microsoft|365|set}
+- 37 messages were found in the old mailbox and sent to you {37|old mailbox|found|sent}
+
+## Mail address does not exist | Email | easy | non_technical | normal
+A customer says our mail address does not exist. But it does!
+?! error = "550 No Such User Here". He sent me a photo of it.
+?! people = He wrote to bestellung@weinkeller.example.
+? when = Today at 10 o'clock.
+? scope = Mails to info@weinkeller.example arrive.
+? change = We have a new mailbox, bestellungen@, with "en". It's on our flyer without it, now that I look.
+- The mailbox is called bestellungen@ but the flyer says bestellung@ {bestellungen*|flyer|spelling|different|name}
+- We added bestellung@ as a second address for the same mailbox {alias|second address|forward*|added|creat* ; bestellung*|address|mailbox|alias}
+- Ask the customer to send the mail again {again ; send|mail|customer}
+
+## New mail server refused by Gmail | Email | hard | technical | technical
+Our new mail server is refused by Gmail. What is wrong on your side?
+?! error = "550-5.7.25 [198.51.100.90] The IP address sending this message does not have a PTR record setup, or the corresponding forward DNS entry does not match."
+?! server = mx1.logistik-ost.example, Debian 12 with Postfix, 198.51.100.90.
+? dns = The A record mx1 points to .90. SPF contains the address and DKIM passes.
+? when = Since we started it this morning.
+? scope = Gmail only so far, we did not test others.
+- The address 198.51.100.90 has no reverse DNS entry {reverse|ptr|rdns}
+- We set the PTR record to mx1.logistik-ost.example {ptr|reverse|rdns ; set|mx1*|created|added}
+- It can take up to an hour until Gmail sees it {hour|minutes|while|later}
+
+## Password asked again and again | Email | easy | non_technical | confused
+My mail always wants the password. I type it and it comes again.
+?! people = It's hans@schreinerei-voss.example.
+? client = On my iPhone and on the laptop with Thunderbird.
+? error = Thunderbird says "Login to server mail.schreinerei-voss.example failed".
+?! change = My son changed the password last week in the browser, for security.
+? scope = Webmail works, I tried it with the new one.
+- Phone and laptop still use the old password {old password|password ; old|still|phone|laptop|both}
+- Enter the new password for incoming and for outgoing mail on both devices {new password ; both|incoming|outgoing|devices}
+- If the login is blocked after many tries, wait 15 minutes {15|minutes|blocked|wait}
+
+## Mail to Wix website domain lost | Email | medium | basic_technical | normal
+Since our new website is online we get no mails. Did you delete them?
+?! domain = tanzstudio-lux.example. The new website is made with Wix.
+?! dns = At Wix I had to change the nameservers, they are now ns4.wixdns.net and ns5.wixdns.net.
+? error = A client got "address not found".
+? when = Since Monday, the day the new website went online.
+? scope = All five mailboxes. Old mails are still there.
+- With the new nameservers the MX records for your mail are missing at Wix {mx|mail record* ; wix|missing|nameserver*}
+- Add our MX, SPF and DKIM records in the Wix DNS settings {mx|spf|dkim ; add*|enter|set|wix}
+- Nothing was deleted, all old mails are safe {not deleted|nothing|safe|still there}
+
+## Large mails do not arrive | Email | easy | non_technical | normal
+A photographer sends us pictures by mail and we don't get them.
+?! error = She got "552 5.3.4 Error: message file too big".
+?! people = From studio@foto-kern.example to redaktion@stadtblatt.example.
+? size = She says about 70 MB.
+? scope = Her normal mails without pictures arrive.
+? when = Twice this week.
+- The mail is bigger than the limit of 50 MB {limit|50|too big|bigger|larger}
+- Send the pictures by a download link {link|download|upload|cloud}
+- We do not recommend a higher limit because many other servers stop at 25 MB {25|other servers|recommend|higher}
+
+## Mail queue does not move | Email | hard | technical | technical
+Mails from our server hang. Please check your network.
+?! logs = mailq shows 430 mails, all with "connect to aspmx.l.google.com[142.250.27.27]:25: Connection timed out".
+?! server = vps77.agentur-fuchs.example, Ubuntu 22.04, Postfix.
+? when = Since this VPS exists, it is new since yesterday.
+? scope = No external server on port 25 works. Mails between local users arrive.
+? change = Nothing, it's a fresh installation.
+- Outgoing port 25 is blocked for new servers to stop spam {25 ; block*|closed|new server*|not open}
+- We opened port 25 for your server after the check {25|port ; open*|unblock*|released}
+- Run postqueue -f so that the waiting mails are sent {postqueue|flush|queue|mailq}
+
+## Autoreply loop | Email | medium | basic_technical | agitated
+There is something wrong with a mailbox, it is exploding!
+?! people = It's urlaub@reisebuero-sol.example.
+?! headers = Always the same: "From: noreply@hotel-system.example, Subject: Re: Re: Out of office", hundreds of them.
+? when = Since I turned on my out-of-office reply at 9 o'clock.
+? scope = Only this mailbox. 4,300 mails in two hours.
+? change = Yes, the out-of-office reply. I have holidays from tomorrow.
+- Your out-of-office reply and an automatic system answer each other {loop|each other|answer*|both|automatic*}
+- We stopped the reply and deleted the loop mails {stop*|delet*|remov*|turned off}
+- The new reply answers each sender only once in 24 hours {once|24|one time|each sender}

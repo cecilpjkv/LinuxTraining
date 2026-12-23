@@ -1,0 +1,196 @@
+# Live chats about Plesk.
+
+## Plesk panel gives 502 | Intermediate | Plesk
+open: Plesk doesn't open, I only see "502 Bad Gateway". The websites are online.
+cause: The service sw-engine stopped when the disk was full.
+say: sw-engine stopped | sw-engine is not running
+fix: Free some space and start sw-engine and sw-cp-server.
+do: start sw-engine | free space and start sw-engine
+log: sw-cp-server error_log: connect() to unix:/var/run/sw-engine.sock failed (2).
+config: sw-engine is failed; the disk is at 99%.
+when: Since about 04:00.
+trap: Do not reinstall Plesk.
+prevent: Monitor the disk and move backups to another storage.
+scope: Only the panel, websites and mail work.
+
+## Certificate fails by IPv6 | Senior | Plesk/SSL
+open: Plesk can't issue a certificate for my domain. It says the token file is not available.
+cause: The AAAA record points to an old server, and Let's Encrypt uses it first.
+say: aaaa record points to an old | wrong aaaa record
+fix: Correct or remove the AAAA record and issue the certificate again.
+do: correct the aaaa record | remove the aaaa record
+log: Invalid response from http://example.com/.well-known/acme-challenge: 404 from 2001:db8::15.
+config: The A record is right; the AAAA record is from the last provider.
+when: I try it since yesterday.
+trap: Do not turn off IPv6 on the server.
+prevent: Check all records after a move to prevent this.
+scope: One domain.
+
+## Files outside httpdocs | Beginner | Plesk
+open: I uploaded my website but I see only the Plesk default page.
+cause: The files are not in the folder httpdocs.
+say: files are not in httpdocs | wrong folder httpdocs
+fix: Move the files to httpdocs.
+do: select httpdocs for the files | correct the folder to httpdocs
+log: The File Manager shows index.html in / and only the default page in httpdocs.
+config: The document root is httpdocs; the domain points to the server.
+when: I uploaded them this morning.
+trap: Do not delete the subscription.
+prevent: Connect the upload program directly to httpdocs, that prevents it.
+scope: One new website.
+
+## Expired subscription | Beginner | Plesk
+open: My website says that the account is suspended. I paid my bill!
+cause: The subscription has passed its expiration date in Plesk, although the invoice is paid.
+say: expiration date is over | subscription expired in plesk
+fix: Verify the payment and extend the expiration date.
+do: extend the expiration date | renew the subscription after the payment check
+log: Plesk action log: Subscription example.com suspended (expired).
+config: The expiration date was yesterday; the invoice was paid on the 3rd.
+when: Since midnight.
+trap: Do not pay the invoice twice.
+prevent: Connect payment and expiration date automatically, a permanent fix.
+scope: One subscription with website and mail.
+
+## WP Toolkit update error | Intermediate | Plesk/WordPress
+open: Plesk updated WordPress at night, now my site says "critical error".
+cause: The plugin slider-pro does not work with the new WordPress version.
+say: plugin slider-pro | slider-pro does not work
+fix: Turn off slider-pro in WP Toolkit and check the site.
+do: disable the plugin slider-pro | restore the restore point
+log: PHP Fatal error: Cannot redeclare slider_init() in slider-pro/main.php:44.
+config: Automatic updates are on; a restore point from 03:00 exists.
+when: The update ran at 03:05.
+trap: Do not delete the database.
+prevent: Use Smart Updates, which test on a staging copy first.
+scope: One WordPress site.
+
+## Fail2ban bans the office in Plesk | Beginner | Plesk/Firewall
+open: Our office loses the connection to website and mail twice a day for ten minutes.
+cause: Fail2ban in Plesk bans the office address after wrong mail passwords.
+say: fail2ban bans the office | office address is banned
+fix: Correct the old tablet's password and trust the office address.
+do: add the office to the trusted addresses | correct the password on the tablet
+log: fail2ban: [plesk-dovecot] Ban 198.51.100.7.
+config: The ban time is 600 seconds; the trusted list is empty.
+when: Since the mail passwords were changed on Monday.
+trap: Do not uninstall fail2ban.
+prevent: Put a fixed office address on the trusted list to prevent it.
+scope: Only the office.
+
+## Plesk backup upload fails | Intermediate | Plesk/Backup
+open: Plesk says it is unable to upload the backup. Are my data safe?
+cause: The password of the FTP storage was changed and Plesk uses the old one.
+say: ftp password was changed | plesk uses the old password
+fix: Enter the new password in the remote storage settings and test a backup.
+do: update the ftp password | change the password in the storage settings
+log: Transport error: curl: (67) Access denied: 530.
+config: FTP storage backup.example.net; local backups are off.
+when: The last good backup is eight days old.
+trap: Do not delete the old backups.
+prevent: Get a mail about failed backups and monitor their age.
+scope: All subscriptions on the server.
+
+## Old dumps fill Plesk | Intermediate | Plesk/Storage
+open: Our Plesk server has no space left and nobody can send mail.
+cause: Old backups in /var/lib/psa/dumps fill the disk.
+say: old backups fill the disk | dumps fill the disk
+fix: Move old backups to other storage after a check and limit their number.
+do: migrate old backups to other storage | remove old backups after the check
+log: du: 141G /var/lib/psa/dumps.
+config: Backups are kept without limit; the disk has 250 GB.
+when: The disk is full since 11:15.
+trap: Do not delete the newest backup.
+prevent: Set the retention to two copies and monitor the disk.
+scope: All mail users and some websites.
+
+## Node.js startup file | Beginner | Plesk
+open: My Node.js app in Plesk only shows "Web application could not be started".
+cause: The startup file is app.js in Plesk, but the app uses server.js.
+say: startup file is wrong | startup file server.js
+fix: Set server.js as startup file and restart the app.
+do: set server.js as startup file | change the startup file
+log: Passenger: Cannot find module '/var/www/vhosts/example.com/app.js'.
+config: Node.js 20 is selected; package.json says "main": "server.js".
+when: I set it up today.
+trap: Do not run the app as root.
+prevent: Write the settings in the README of the project to prevent this.
+scope: One new app.
+
+## Import dump in Plesk | Beginner | Plesk/Database
+open: phpMyAdmin in Plesk stops when I import my database. It's 400 MB.
+cause: The file is bigger than the upload limit of phpMyAdmin.
+say: bigger than the upload limit | upload limit of phpmyadmin
+fix: Use Import Dump in Plesk.
+do: use import dump | run import dump
+log: phpMyAdmin: No data was received to import.
+config: The upload limit is 128 MB; Plesk Obsidian has Import Dump under Databases.
+when: Since this morning, I tried it five times.
+trap: Do not change the file by hand.
+prevent: Use Import Dump for big files, a long-term solution.
+scope: One database.
+
+## Outlook asks for the password | Beginner | Plesk/Email
+open: Outlook asks me for my password again and again since yesterday.
+cause: Plesk now accepts only the full mail address as user name.
+say: full mail address as user name | user name needs the full address
+fix: Enter the full address as user name in Outlook.
+do: set the full address as user name | change the user name to the full address
+log: dovecot: auth failed, user=<anna>, method=PLAIN.
+config: The option "short mail account names" is off; the password is right.
+when: The mail settings were changed yesterday.
+trap: Do not reset the password many times.
+prevent: Tell all users before such changes, that prevents calls.
+scope: Everybody who uses the short name.
+
+## Wrong owner after restore | Intermediate | Plesk
+open: Since we restored our site in Plesk uploads don't work any more.
+cause: The restored files belong to root.
+say: files belong to root | owner is root
+fix: Run plesk repair fs for the domain and test an upload.
+do: run plesk repair fs | correct the owner of the files
+log: PHP Warning: move_uploaded_file(): Permission denied.
+config: The system user of the subscription is shop_ab12; the files are root:root.
+when: The restore was last night, copied by hand as root.
+trap: Do not set 777.
+prevent: Restore with Backup Manager, it keeps the owners and prevents this.
+scope: One subscription.
+
+## DNS at another provider | Beginner | Plesk/DNS
+open: I created a subdomain in Plesk but the browser says "server not found".
+cause: The domain uses the nameservers of another provider, so the record in Plesk is not used.
+say: nameservers of another provider | dns is at another provider
+fix: Add an A record for the subdomain at the other provider.
+do: add an a record at the other provider | create the record at the provider
+log: dig NS example.com shows ns1.otherdns.example.
+config: Plesk has the right record for shop; nobody asks Plesk.
+when: I created it an hour ago.
+trap: Do not delete the domain in Plesk.
+prevent: Decide for one place for DNS as a permanent solution.
+scope: Only the new subdomain.
+
+## Plesk installer stuck | Senior | Plesk
+open: The Plesk update hangs since yesterday and I can't start a new one.
+cause: The old installer waits for a package lock of a stopped dnf process.
+say: installer waits for a lock | package lock
+fix: End the stopped dnf process, then run plesk repair installation.
+do: stop the old dnf process | run plesk repair installation
+log: Another installer instance is running, pid 40112; dnf pid 39870 state T.
+config: Plesk Obsidian 18.0.60; all services run.
+when: The update started yesterday at 22:00.
+trap: Do not reboot during the update.
+prevent: Run updates in the maintenance window and monitor them.
+scope: Only updates, websites are online.
+
+## Client logins in Plesk | Beginner | Plesk/Doubt
+open: We want to give our clients a Plesk login. I'm afraid that they can see each other.
+cause: A customer account sees only its own subscriptions, an administrator account sees all.
+say: customer sees only its own | customer account own subscriptions
+fix: Create a customer account with a subscription for each client.
+do: create a customer account | add a customer account
+log: The Customers page is empty, all 12 sites belong to the administrator.
+config: Plesk Web Host Edition; all sites are under one subscription owner.
+when: We want to start next week.
+trap: Do not share the administrator login.
+prevent: Use service plans with limits as a long-term structure.
+scope: 12 clients.

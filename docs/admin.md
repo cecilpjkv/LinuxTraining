@@ -218,6 +218,10 @@ word they must type alongside their name and e-mail to begin.
 
 ---
 
+### Shifts
+
+Modes, live view and performance of the mock support desk: [shifts.md](shifts.md).
+
 ## 5. Scenarios
 
 Scenario packages live in `scenarios/<name>/` (`scenario.yaml`, `setup.sh`, `verify.sh`, `score.yaml`; format in

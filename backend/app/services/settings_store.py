@@ -12,6 +12,7 @@ DEFAULTS: dict[str, tuple[type, float | int, float | int, float | int, str]] = {
     "lab_pids_limit": (int, 512, 64, 8192, "Processes per lab"),
     "max_test_minutes": (int, 120, 5, 600, "Maximum test duration (minutes, caps every scenario)"),
     "idle_abandon_minutes": (int, 20, 2, 600, "Abandon a lab when no terminal is connected for (minutes)"),
+    "desk_copy_paste": (int, 0, 0, 1, "Allow copy and paste at the support desk"),  # 0..1: a switch
 }
 
 
@@ -47,5 +48,5 @@ def update(db: Session, changes: dict) -> dict:
 
 
 def describe() -> list[dict]:
-    return [{"key": k, "type": t.__name__, "default": d, "min": lo, "max": hi, "label": label}
+    return [{"key": k, "type": t.__name__, "default": d, "min": lo, "max": hi, "label": label, "switch": (lo, hi) == (0, 1)}
             for k, (t, d, lo, hi, label) in DEFAULTS.items()]

@@ -1,0 +1,151 @@
+# Plesk.
+
+## Plesk panel does not load | Hosting | medium | technical | impatient
+https://server:8443 gives "502 Bad Gateway". The websites on the server work.
+- The Plesk panel service sw-engine had stopped {sw-engine|panel service|service ; stopp*|down|crash*|not running}
+- It stopped because the disk was full for a short time {disk ; full}
+- sw-engine and sw-cp-server were started and the panel loads {start*|restart* ; panel|loads|sw-cp-server}
+
+## Plesk license problem | Hosting | easy | basic_technical | agitated
+Plesk says our license key is invalid and hides most menus. We paid for it!
+- The server could not reach the license server because of a firewall rule {license server|firewall ; reach|rule|block*|connect*}
+- The rule was corrected and the key was retrieved again {correct*|retriev*|key ; again|key|rule}
+- Your websites were not affected {websites ; not affected|working|running}
+
+## Let's Encrypt fails in Plesk | Web Server | medium | basic_technical | impatient
+Plesk shows "Could not issue an SSL/TLS certificate, the token file is not available". What is missing?
+- The AAAA record of the domain points to an old server {aaaa|ipv6 ; old|point*|record|wrong}
+- Let's Encrypt uses IPv6 first and did not find the file {ipv6|let's encrypt|lets encrypt ; first|file|find}
+- The record was corrected and the certificate was issued {correct*|issued ; certificate|record}
+
+## Website shows Plesk default page | Web Server | easy | non_technical | confused, non_technical
+I uploaded my website but I only see a page that says "This is the Plesk default page".
+- Your files are in the folder of the FTP user and not in httpdocs {httpdocs}
+- The files were moved to httpdocs and the website is online {moved ; online|works|httpdocs}
+- Please upload to httpdocs next time {upload* ; next time|httpdocs|future}
+
+## PHP settings missing in Plesk | PHP / Applications | easy | technical | normal
+Our developer wants max_input_vars 5000. We don't find it in the PHP settings of the domain.
+- It can be added under Additional configuration directives {additional|directive*}
+- max_input_vars = 5000 is active for your domain {5000}
+- The page with phpinfo confirms it {phpinfo|confirm*|check*}
+
+## Mail in Plesk rejected as spam source | Email | hard | technical | business_critical, agitated
+All our mails come back with "blocked using Spamhaus". Our whole office can't write to customers!
+- A hacked mailbox info@ sent 9,000 spam mails last night {hacked|stolen|compromised|9,000|info ; spam|mailbox|sent}
+- Its password was changed and outgoing mail limits are turned on in Plesk {password ; limit*|changed|outgoing}
+- Spamhaus was asked to remove the IP address {spamhaus|delist* ; remov*|ask*|request*|ip}
+
+## Plesk backup cannot reach FTP storage | Hosting | medium | technical | impatient
+The scheduled backup in Plesk ends with "Unable to upload the backup to FTP storage".
+- The password of the FTP storage was changed last week {password ; chang*|ftp|old}
+- The new password was entered in Backup Manager {backup manager|entered|new password}
+- A backup was started by hand and arrived on the storage {by hand|manual*|test|arriv*|success*}
+
+## Plesk shows 100% disk usage | Hosting | medium | technical | business_critical
+Plesk says the server has no space left and customers can't send mail.
+- Old Plesk backups in /var/lib/psa/dumps use 140 GB {psa/dumps|dumps|backup*|140 ; 140|old|backup*|gb}
+- Backups older than two weeks were moved to the external storage {moved|external|two weeks}
+- Backup Manager now stores only two copies on the server {two|only|backup manager|copies}
+
+## Subscription suspended in Plesk | Hosting | easy | non_technical | angry
+My website says "This account has been suspended". I never got any mail about it!
+- The subscription was past its expiration date in Plesk {expir* ; date|subscription|plesk}
+- Your invoice is paid, so the date was extended by one year {paid|extend*|one year}
+- The website is online and your mailbox works {online|works|active}
+
+## WordPress Toolkit update broke the site | PHP / Applications | medium | basic_technical | agitated
+Plesk updated my WordPress plugins at night and now I see "There has been a critical error".
+- The plugin "slider-pro" does not work with the new WordPress version {slider-pro|plugin ; not work|compatib*|version|error}
+- The restore point of WP Toolkit brought the site back {restore point|restor*|roll* back}
+- Smart Updates tests changes on a copy first {smart update*|copy|test*}
+
+## Node.js app in Plesk does not start | PHP / Applications | medium | technical | impatient
+I enabled Node.js for the domain in Plesk but I only get "Web application could not be started".
+- The startup file is set to app.js, but your file is called server.js {startup|app.js|server.js}
+- The packages were installed with NPM install in Plesk {npm}
+- The app starts now with Node.js 20 {starts|started|running|online}
+
+## Domain in Plesk shows another customer's site | Web Server | hard | technical | agitated, business_critical
+Our domain suddenly shows the website of another company! What is happening on your server?
+- The web server configuration of your domain was missing after an update, so the first site answered {configuration ; missing|update|first|default}
+- plesk repair web created the configuration again {plesk repair|repair*|created}
+- No data was mixed up, only the wrong page was shown {no data|only ; wrong|mixed|page|shown}
+
+## Dr.Web or SpamAssassin eats memory in Plesk | Email | medium | technical | impatient
+Our small Plesk server uses all its memory. The process list is full of spamd.
+- SpamAssassin runs with 5 processes, too many for 2 GB of memory {spamassassin|spamd ; process*|many|memory}
+- The number was reduced to 2 in the spam filter settings {reduc*|2|lower*}
+- Memory use is down to 60% {60|memory use|lower}
+
+## Plesk update stuck | Hosting | hard | technical | technical
+Plesk Installer says "Another installer instance is running" since yesterday. Can I kill it?
+- An update has waited since yesterday for a package lock {lock|wait*}
+- The stuck process was ended and plesk repair installation was run {plesk repair|repair installation|ended|stopp*}
+- Plesk is on the newest version, and all services run {newest|latest|up to date ; service*|version|run*}
+
+## Fail2ban in Plesk blocks the office | Security | easy | basic_technical | agitated
+Twice a day nobody in our office can open our website or mail. Then it works again after 10 minutes!
+- Fail2ban in Plesk blocks your office for 10 minutes after wrong mail passwords {fail2ban|ip address banning ; block*|password*|office|ban*}
+- An old tablet tries to log in with an old password {tablet|old password|device}
+- Your office address was added to the trusted IP addresses {trusted|whitelist*|added}
+
+## Subdomain in Plesk without content | Hosting | easy | basic_technical | confused
+I created shop.example.com in Plesk and it says "server not found".
+- Your domain uses the nameservers of another provider {nameserver*|another provider|dns ; provider|other|external|another}
+- An A record for shop has to be added there {a record ; shop|add*|there}
+- The subdomain itself is set up correctly in Plesk {plesk ; correct*|ready|set up}
+
+## Database import fails in Plesk | Database | easy | basic_technical | impatient
+phpMyAdmin in Plesk stops when I import my 400 MB database. I tried it five times!
+- phpMyAdmin has a size limit for uploads {limit ; upload*|size|phpmyadmin}
+- Import Dump in Plesk under Databases accepts big files {import dump}
+- We imported your file and all 84 tables are there {84|imported|all tables|tables}
+
+## Mail client asks for password again and again | Email | medium | non_technical | non_technical, impatient
+Outlook asks for my password all the time since yesterday. The password is right!
+- Outlook uses only the name before the @, but the server needs the full mail address {full ; address|email|mail|name}
+- Enter the whole address as user name {whole|full|complete ; user name|username|address}
+- The server settings changed yesterday with the Plesk update {yesterday|changed|update*|settings}
+
+## Permission problem after restoring in Plesk | Hosting | medium | technical | agitated
+After restoring our site from backup every upload fails with a permission error.
+- The restored files belong to root and not to the system user of the subscription {root|owner|belong* ; user|root|files|system}
+- plesk repair fs corrected the owners {plesk repair|repair fs|correct*}
+- Uploads were tested and work {upload* ; test*|work*}
+
+##? How to add a domain in Plesk | Hosting | easy | non_technical | calm, non_technical
+I have a new domain and want to use it for a second website in Plesk. What do I click?
+- Open Websites & Domains and click on Add Domain {add domain ; websites|domains}
+- Choose the document root, for example the name of the new domain {document root|folder|directory}
+- Then get a free certificate under SSL/TLS Certificates {ssl*|certificate|let's encrypt}
+
+##? How to create a mailbox in Plesk | Email | easy | non_technical | confused, non_technical
+How do I make a new mail address in Plesk and put it on my iPhone?
+- Open Mail and click on Create Email Address {create email|mail ; create}
+- On the iPhone choose Other and use the full address as user name {full|address ; iphone|user name|other|username}
+- The server for incoming and outgoing mail is mail.example.com {mail.example.com|incoming|server}
+
+##? How to use Git in Plesk | PHP / Applications | medium | technical | normal
+Can Plesk deploy our website from GitHub when we push? What are the steps?
+- Install the Git extension and add the repository under Git {git ; extension|repositor*}
+- Add the SSH key that Plesk shows as a deploy key in GitHub {deploy key|ssh key}
+- Enter the webhook URL in GitHub for automatic deployment {webhook}
+
+##? How to schedule tasks in Plesk | Linux | easy | basic_technical | normal
+Where can I start my PHP script every night in Plesk?
+- Scheduled Tasks under the domain is the right place {scheduled tasks}
+- Choose Run a PHP script and enter the path from the home folder {run a php|php script ; path|folder|script}
+- Run Now tests the task at once {run now|test*}
+
+##? Is moving from cPanel to Plesk possible | Hosting | medium | technical | normal
+We think about changing from cPanel to Plesk. Do we lose anything?
+- Plesk Migrator copies websites, databases, mailboxes and DNS {migrator ; website*|database*|mail*|copies}
+- Passwords stay the same, but filters and some cron jobs have to be checked {check* ; filter*|cron|passwords}
+- A test migration costs nothing and the old server stays online {test ; old server|online|migration}
+
+##? Can customers see each other in Plesk | Security | easy | basic_technical | normal
+We want to give our clients their own Plesk login. Can they see the sites of other clients?
+- No, every customer sees only their own subscriptions {only ; own}
+- Create a Customer account and a subscription with a service plan {customer ; subscription|service plan|plan}
+- Do not give them the administrator password or additional administrator accounts {not ; admin*}

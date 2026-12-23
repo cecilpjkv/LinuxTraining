@@ -1,0 +1,45 @@
+# Blacklists and compromised servers.
+
+## Our IP address is on a blacklist | Security | hard | basic_technical | business_critical
+We are on a blacklist and can't work. Please remove us, it's urgent!
+?! server = mail4.fensterbau-krug.example, 203.0.113.177.
+?! error = "550 5.7.1 Client host [203.0.113.177] blocked using zen.spamhaus.org, see https://check.spamhaus.org".
+? when = Since about 5 this morning.
+? logs = mailq shows 23,000 mails, nearly all from praktikum@fensterbau-krug.example.
+? change = The mailbox praktikum is from last summer, nobody uses it.
+- The mailbox praktikum@ was hacked and sent thousands of spam mails {praktikum*|mailbox|account ; spam|hacked|stolen|compromised}
+- We changed its password and deleted the spam from the queue {password ; queue|deleted|spam|removed}
+- The removal at Spamhaus was requested and takes up to a day {spamhaus|removal|delist* ; day|hours|requested}
+
+## Only Microsoft refuses our mails | Email | hard | technical | impatient
+Microsoft blocks us. Get us off their list.
+?! error = "550 5.7.1 Unfortunately, messages from [198.51.100.23] weren't sent. Please contact your Internet service provider since part of their network is on our block list (S3150)".
+?! server = 198.51.100.23, our mail server mx.verlag-kern.example.
+? scope = outlook.com, hotmail.com and live.com. Gmail is fine.
+? when = Since we got the new IP address on Monday.
+? dns = SPF, DKIM, DMARC and reverse DNS are all right, I checked them twice.
+- The new address belonged to somebody else before and is still on Microsoft's own block list {microsoft*|block list|list ; address|before|network|new}
+- We sent the request to the Outlook sender support form {request*|form|support|ticket ; microsoft|outlook|sender|sent}
+- Until then your mails go out through our relay with another address {relay|another|other ; address|relay|until|ip}
+
+## Strange process on the server | Security | expert | technical | agitated
+Something strange runs on our server. Is it hacked?
+?! server = calc2.ingenieure-ost.example, AlmaLinux 9.
+?! logs = top shows "kworkerds" with 780% CPU as user tomcat. It comes from /tmp/.x/kworkerds and has a connection to 45.9.148.108:3333.
+? when = The fans have been loud since Saturday night.
+? change = Our Tomcat is old, version 9.0.30, and the manager page is open to the internet.
+? scope = Only this server, as far as we know.
+- The server was compromised through the open Tomcat manager and runs a crypto miner {miner|mining|compromised|hacked ; tomcat|manager|miner}
+- We isolated the server and saved the logs and the files as evidence {isolat*|disconnect*|offline ; log*|evidence|saved}
+- Install the server again from a clean image and change all passwords {install*|rebuild*|reinstall*|clean ; password*|keys|image}
+
+## Provider wants to block our server | Security | hard | basic_technical | agitated
+We got a letter that our server attacks others. We don't attack anybody!
+?! logs = The abuse report says: "SSH brute force from 203.0.113.99 to 1,240 hosts between 02:00 and 04:10 UTC".
+?! server = 203.0.113.99, test.werbeagentur-pfeil.example, it was only for tests.
+? change = The user is test and the password is test123. Is that bad?
+? when = The mail came this morning, we have 12 hours to answer.
+? scope = Only this test server.
+- An attacker guessed the password of the user test and attacks other servers from yours {password|guess*|weak|attacker ; test|attack*|user}
+- We took the server off the network and answered the abuse report {network|isolat*|offline ; abuse|report|answered}
+- Install it again and allow SSH only with keys {key* ; ssh|install*|only}

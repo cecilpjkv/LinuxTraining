@@ -1,0 +1,261 @@
+# Live chats: clients who need steps, have doubts or ask for an administration task.
+
+## How to add a disk | Beginner | Assistance
+open: We bought a second disk for our server but we don't see any new space. What do we do now?
+cause: The new disk has no partition, no filesystem and no mount yet.
+say: disk has no filesystem | disk is not mounted
+fix: Create a filesystem on sdb, mount it on /data and add it to /etc/fstab.
+do: create a filesystem on sdb | mount the new disk
+log: lsblk shows sdb with 200G and no partition.
+config: AlmaLinux 9; / is on sda and 70% full.
+when: The disk was added yesterday.
+trap: Do not format sda.
+prevent: Add it to fstab by UUID and monitor its space.
+scope: Nothing is down, we only need the space.
+
+## How to log in with a key | Beginner | Assistance
+open: I made an SSH key but the server still asks me for a password. Can you guide me?
+cause: The public key was never added to authorized_keys on the server.
+say: public key was never added | key is not in authorized_keys
+fix: Add the public key to authorized_keys of your user and test the login.
+do: add the public key | copy the public key to the server
+log: ssh -v: Offering public key: id_ed25519; Authentications that can continue: publickey,password.
+config: Windows 11 with OpenSSH; the user on the server is mira.
+when: I created the key an hour ago.
+trap: Do not send me your private key.
+prevent: After the test turn off password login, a long-term improvement.
+scope: Only my user.
+
+## Which PHP version is used | Beginner | Assistance
+open: Our developer says we need PHP 8.2, the command shows 8.2, but the website still runs 7.4.
+cause: The website uses the PHP-FPM service of version 7.4, the command line uses 8.2.
+say: website uses php-fpm 7.4 | command line uses 8.2
+fix: Point the site to the PHP-FPM 8.2 socket and reload nginx.
+do: select php-fpm 8.2 for the site | change the site to php 8.2
+log: phpinfo shows 7.4.33 FPM; php -v shows 8.2.20.
+config: fastcgi_pass is unix:/run/php/php7.4-fpm.sock; php8.2-fpm is running.
+when: PHP 8.2 was installed on Tuesday.
+trap: Do not uninstall 7.4 yet.
+prevent: Test the site in staging first.
+scope: Only this website.
+
+## Is my server hacked | Beginner | Doubt
+open: I see thousands of failed logins in my log. Has my server been hacked?
+cause: Bots try passwords on every server; no login was successful.
+say: bots try passwords | failed logins are bots
+fix: Use key login only and turn on fail2ban.
+do: enable fail2ban | enable key login only
+log: 8,200 lines "Failed password for root"; last shows only your own logins.
+config: Root login by SSH is off; password login is on.
+when: The lines start on the day the server was installed.
+trap: Do not reinstall the server.
+prevent: Turn off password login and monitor successful logins.
+scope: Nothing is broken, I'm only worried.
+
+## Is high memory use bad | Beginner | Doubt
+open: Our monitoring says 92% memory used. Do we have to buy a bigger server?
+cause: Most of this memory is disk cache, which Linux gives back when programs need it.
+say: memory is disk cache | cache uses the memory
+fix: Change the check to available memory; no upgrade is needed.
+do: change the check to available memory | set the check to available memory
+log: free -h: used 5.1G, buff/cache 24G, available 26G of 32G.
+config: The monitoring counts the cache as used; swap is empty.
+when: The value has been like this for months.
+trap: Do not drop the cache every hour.
+prevent: Monitor available memory and swap.
+scope: Everything is fast, only the number looks bad.
+
+## Restart or reload | Beginner | Doubt
+open: I changed the nginx configuration. I'm afraid to restart because we have many visitors.
+cause: The new configuration is not active before a reload, and a reload keeps all connections.
+say: reload keeps connections | configuration is not active before a reload
+fix: Test with nginx -t and then reload nginx.
+do: reload nginx | test the configuration and reload nginx
+log: nginx -t: configuration file test is successful.
+config: nginx 1.24; 300 visitors are online.
+when: I changed the file five minutes ago.
+trap: Do not stop nginx.
+prevent: Always use nginx -t before a reload, that prevents this.
+scope: The whole website would be affected by a mistake.
+
+## Snapshot or backup | Beginner | Doubt
+open: We make a snapshot every Sunday. Can we cancel the backup and save the money?
+cause: Snapshots are on the same storage as the VM and would be lost with it.
+say: snapshots are on the same storage | same storage as the vm
+fix: Keep the backup on the separate server and use snapshots before updates.
+do: keep the backup on the separate server | preserve the backup
+log: The snapshot list shows two snapshots on storage pool ssd1, where the VM is too.
+config: The backup server is in another building; it keeps 14 days.
+when: The contract can be changed until Friday.
+trap: Do not cancel the backup today.
+prevent: Test a restore every three months as a long-term habit.
+scope: Three VMs.
+
+## Move the website ourselves | Intermediate | Assistance
+open: We want to move our website to your server this weekend. We're not sure about the order of the steps.
+cause: The TTL of the domain is one day, so visitors would see the old site for a day.
+say: ttl is one day | ttl is too long
+fix: Lower the TTL now, copy files and database, test, then change the DNS record.
+do: change the ttl to 300 | set the ttl to 300
+log: dig shows www.example.com 86400 IN A 192.0.2.50.
+config: The site has 12 GB of files and one database; the new server is ready.
+when: We want to start on Saturday at 20:00.
+trap: Do not cancel the old server before Monday.
+prevent: Keep the old server for two weeks and monitor both logs.
+scope: One website with a shop.
+
+## Large SQL import stops | Beginner | Assistance
+open: I'm importing a big SQL file in the browser and it always stops. How do I do it right?
+cause: The upload limit of phpMyAdmin is smaller than the file.
+say: upload limit is smaller | file is bigger than the upload limit
+fix: Copy the file to the server and import it on the command line.
+do: run the import on the command line | import on the command line
+log: phpMyAdmin: You probably tried to upload a file that is too large.
+config: upload_max_filesize is 128M; the dump has 2.3 GB.
+when: I tried it three times today.
+trap: Do not split the file by hand.
+prevent: Use mysqldump with compression, a long-term way for big databases.
+scope: Only this import.
+
+## Partner access to one folder | Intermediate | Assistance
+open: A partner must upload files to our server but must not see anything else. How do we do that?
+cause: A normal SSH user can read much of the server, so the partner needs an SFTP-only account with chroot.
+say: needs an sftp-only account | normal ssh user can read
+fix: Create an SFTP-only user with a chroot and one writable folder.
+do: create an sftp-only user | add an sftp-only account
+log: sshd_config has no Match block at the moment.
+config: The folder is /srv/partner; OpenSSH 8.7.
+when: The partner starts on Monday.
+trap: Do not share your own login.
+prevent: Give the account an end date and review it, that prevents old accounts.
+scope: One partner, one folder.
+
+## New employee account | Beginner | Admin task
+open: Please create a server account for our new employee Mia. She needs it today.
+cause: The request does not say which rights she needs and her public key is missing.
+say: public key is missing | rights are missing in the request
+fix: Create the account mia without sudo and install her public key.
+do: create the account mia | add the account mia
+log: getent passwd mia shows nothing.
+config: All logins use keys; developers are in the group dev.
+when: She started this morning.
+trap: Do not give her the root password.
+prevent: Use a form for new employees with rights and key, that prevents questions.
+scope: One new user on one server.
+
+## Remove an old employee | Intermediate | Admin task/Security
+open: Our admin left in anger today. Please make sure that he can't get in any more.
+cause: His key is in his own account and also in the shared account deploy.
+say: key is also in deploy | key in the shared account
+fix: Lock his account, end his sessions and remove his key from deploy.
+do: remove his key from deploy | remove his keys
+log: grep shows karl@laptop in /home/karl and in /home/deploy/.ssh/authorized_keys.
+config: karl is in wheel; one session of karl is still open.
+when: He left at 11:00.
+trap: Do not delete his home directory.
+prevent: Rotate credentials he knew and use personal keys only.
+scope: Four servers with the same accounts.
+
+## Install updates tonight | Beginner | Admin task
+open: Can you install all updates on our server tonight? When will it be offline?
+cause: The updates contain a new kernel, so one reboot is needed.
+say: new kernel needs a reboot | reboot is needed for the kernel
+fix: Take a backup, install the updates and do the reboot at a time you agree to.
+do: run the updates tonight | update the packages after a backup
+log: dnf check-update lists 41 packages, among them kernel and openssl.
+config: The last updates were in spring; the backup runs at 01:00.
+when: The office is closed from 20:00.
+trap: Do not update during office hours.
+prevent: Plan a monthly maintenance window as a long-term solution.
+scope: One server with website and mail.
+
+## Daily backup wanted | Beginner | Admin task
+open: We just noticed that nobody makes backups of our server. Please set it up!
+cause: No backup job exists, the package without backup was ordered.
+say: no backup job exists | package without backup
+fix: Create a daily backup of files and databases on the backup server.
+do: enable the daily backup | add a daily backup
+log: crontab and systemd timers show no backup job.
+config: 48 GB of files and three databases; the backup server has enough space.
+when: The server was ordered in July.
+trap: Do not store the backup on the same disk.
+prevent: Get a mail if a backup fails and test a restore, that prevents surprises and we monitor it.
+scope: One server, all data.
+
+## Change the time zone | Beginner | Admin task
+open: All times in our logs are wrong by some hours. Can you please fix that?
+cause: The server uses UTC and not your local time zone.
+say: server uses utc | time zone is utc
+fix: Set the time zone and restart cron and rsyslog.
+do: set the time zone | change the time zone
+log: timedatectl: Time zone: UTC (UTC, +0000); System clock synchronized: yes.
+config: The office is in Kolkata; two cron jobs run at 02:00.
+when: It has been like this since the installation.
+trap: Do not change the clock by hand.
+prevent: Add the time zone to the setup list for new servers to prevent this.
+scope: Logs and cron jobs, nothing is down.
+
+## Raise the disk of a VM | Beginner | Admin task
+open: Please give our server web2 another 100 GB. Will it be offline?
+cause: The disk was enlarged by the host, but the filesystem does not use the new space yet.
+say: filesystem does not use the new space | filesystem was not extended
+fix: Extend the partition and the filesystem while the server is running.
+do: enable the new space with growpart | set the filesystem to the new size
+log: lsblk shows sda 200G and sda3 99G.
+config: xfs on LVM; web2 is a VM.
+when: We ordered the space this morning.
+trap: Do not format the disk.
+prevent: Monitor the growth and order space at 80%.
+scope: Only web2, it is at 91%.
+
+## Open a port for a partner | Beginner | Admin task/Network
+open: Our partner has to reach port 8443 on our server. Can you open it?
+cause: The firewall allows only ports 80 and 443 from outside.
+say: firewall allows only 80 and 443 | firewall blocks port 8443
+fix: Allow port 8443 only for the partner's address.
+do: add a rule for the partner address | open port 8443 for the partner
+log: firewall-cmd --list-all: ports: 80/tcp 443/tcp.
+config: The app listens on 8443; the partner's address is 192.0.2.10.
+when: The project starts today.
+trap: Do not open the port to the whole internet.
+prevent: Review such rules every quarter as a long-term routine.
+scope: One partner, one port.
+
+## Rename the server | Beginner | Admin task
+open: Our server sends mails as vps1234. It should be called web1.example.com, please.
+cause: The hostname was never set after the installation.
+say: hostname was never set | hostname is still vps1234
+fix: Set the hostname, update /etc/hosts and the reverse DNS.
+do: set the hostname | change the hostname to web1.example.com
+log: hostnamectl: Static hostname: vps1234.
+config: Postfix uses the hostname; the reverse DNS is vps1234.provider.example.
+when: The server is two months old.
+trap: Do not change the IP address.
+prevent: Put hostname and reverse DNS on the setup list to prevent this.
+scope: One server, its mails go to spam folders.
+
+## Move a scheduled job | Intermediate | Admin task
+open: Please move our nightly export from app1 to app2. It must never run twice!
+cause: The job is still active on app1 and app2 has no database access yet.
+say: app2 has no database access | job is still active on app1
+fix: Give app2 access, turn the job off on app1, then create and test it on app2.
+do: disable the job on app1 | add the database access for app2
+log: mysql on app2: ERROR 1045: Access denied for user 'export'@'app2'.
+config: The job runs at 23:30 on app1; the script is in /opt/export.
+when: app1 will be cancelled at the end of the month.
+trap: Do not run the export during the day.
+prevent: Use a lock in the database and monitor the export file.
+scope: One job, the accounting needs its file at 06:00.
+
+## Prepare a server for an application | Intermediate | Admin task
+open: Our developers need Java 17 and PostgreSQL on app3, but Java shows version 11.
+cause: Two Java versions are installed and version 11 is the default.
+say: java 11 is the default | version 11 is the default
+fix: Choose Java 17 with alternatives and check the application.
+do: select java 17 with alternatives | set java 17 as default
+log: java -version: openjdk version "11.0.24"; /usr/lib/jvm contains java-11 and java-17.
+config: AlmaLinux 9; PostgreSQL 16 is running.
+when: Java 17 was installed yesterday.
+trap: Do not delete /usr/lib/jvm.
+prevent: Write the Java version into the setup script, a permanent solution.
+scope: Only the new server app3.
